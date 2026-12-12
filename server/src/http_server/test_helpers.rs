@@ -36,9 +36,17 @@ pub async fn create_test_app() -> Router {
 /// Like [`create_test_app`] but uses the caller-supplied `PgPool`. Use this
 /// from `#[sqlx::test(migrations = "../db/migrations")]` tests.
 pub async fn create_test_app_with_pool(pool: PgPool) -> Router {
+    let state = create_test_state(pool).await;
+
+    crate::http_server::routes::make_router().with_state(state)
+}
+
+/// A fully populated `AppState` for tests that need a state (not a router)
+/// — e.g. validating the Blink boot manifest against a lazy pool.
+pub async fn create_test_state(pool: PgPool) -> AppState {
     set_test_env_vars();
 
-    let state = AppState {
+    AppState {
         twitch: crate::twitch::TwitchConfig::from_env().unwrap(),
         github: crate::github::GithubConfig::from_env().unwrap(),
         open_ai: openai::OpenAiConfig::from_env().unwrap(),
@@ -60,15 +68,13 @@ pub async fn create_test_app_with_pool(pool: PgPool) -> Router {
         encrypt_config: crate::encrypt::Config::from_env().unwrap(),
         posthog_key: None,
         discord: crate::discord::DiscordClient::for_testing(),
-    };
-
-    crate::http_server::routes::make_router().with_state(state)
+    }
 }
 
 /// A `PgPool` that never actually connects. `connect_lazy_with` defers
 /// connection establishment until the first query, so handlers that don't
 /// touch the DB run fine against this pool.
-fn lazy_test_pool() -> PgPool {
+pub(crate) fn lazy_test_pool() -> PgPool {
     PgPoolOptions::new()
         .max_connections(1)
         .connect_lazy_with(PgConnectOptions::new())

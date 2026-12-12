@@ -130,3 +130,19 @@ where
             .build())
     }
 }
+
+#[cfg(test)]
+mod rss_tests {
+    use super::rss_pub_date;
+
+    /// RSS 2.0 `pubDate` is RFC 822/2822. 2025-01-06 is a Monday with a
+    /// single-digit day, so this one string pins both the RFC 2822 layout
+    /// and jiff's unpadded-day behavior.
+    #[test]
+    fn rss_pub_date_is_rfc2822_with_unpadded_day() {
+        assert_eq!(
+            rss_pub_date(jiff::civil::date(2025, 1, 6)).unwrap(),
+            "Mon, 6 Jan 2025 00:00:00 +0000"
+        );
+    }
+}

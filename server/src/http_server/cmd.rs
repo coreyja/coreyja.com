@@ -11,6 +11,7 @@ use cja::{
     jobs::{worker::job_worker, JobWorkerConfig},
     server::run_server_until,
 };
+use color_eyre::eyre::Context as _;
 use serde_json::Map;
 use tracing::info;
 
@@ -123,6 +124,42 @@ pub(crate) async fn serve() -> Result<()> {
     let cron_registry = crate::cron::cron_registry();
     let timezone = crate::cron::cron_timezone()?;
 
+    // Worker gates, exact current semantics ("DISABLED" set to anything other
+    // than "false" disables). Parsed once and reused for the spawn branches
+    // and the boot manifest gate below.
+    let jobs_enabled =
+        std::env::var("JOBS_DISABLED").unwrap_or_else(|_| "false".to_string()) == "false";
+    let cron_enabled =
+        std::env::var("CRON_DISABLED").unwrap_or_else(|_| "false".to_string()) == "false";
+
+    // Blink discovers this app's crons, jobs and HTTP monitors only from the
+    // `cja_manifest` PostHog capture event. Exactly one process role emits,
+    // and only this role (web + jobs + cron in one process) has the complete
+    // registries: a web-only or partial role must never emit, because a later
+    // partial snapshot would overwrite the full one in PostHog. The app name
+    // MUST equal the tracing service name ("server", given to
+    // TracingConfig::new above) because Blink's go-live audit matches
+    // apps.slug against PostHog logs.service_name. Emitted before the
+    // registry moves into run_cron; the send is spawned by cja and never
+    // blocks boot, but an invalid declaration returns Err even with no
+    // token, so boot fails loudly.
+    if jobs_enabled && cron_enabled {
+        cja::posthog_manifest::emit_boot_manifest::<Jobs, AppState>(
+            &app_state,
+            &cja::posthog_manifest::BootManifest::new(
+                "server",
+                &cron_registry,
+                &timezone,
+                &[],
+                &[],
+            )
+            .git_sha(env!("VERGEN_GIT_SHA")),
+        )
+        .wrap_err("invalid Blink boot manifest declaration")?;
+    } else {
+        info!("Skipping PostHog boot manifest: jobs or cron disabled in this process");
+    }
+
     // Registers SIGTERM and SIGINT (Fly sends SIGINT, see `kill_signal` in
     // fly.toml) and stops every task within the budget. cja#105 defaults are
     // 1s of job drain plus 0.5s of exit grace (plus up to 3s of telemetry
@@ -144,7 +181,7 @@ pub(crate) async fn serve() -> Result<()> {
         ),
     );
 
-    if std::env::var("JOBS_DISABLED").unwrap_or_else(|_| "false".to_string()) == "false" {
+    if jobs_enabled {
         info!("Jobs Enabled");
         supervisor.spawn(
             "jobs",
@@ -164,7 +201,7 @@ pub(crate) async fn serve() -> Result<()> {
         info!("Jobs Disabled");
     }
 
-    if std::env::var("CRON_DISABLED").unwrap_or_else(|_| "false".to_string()) == "false" {
+    if cron_enabled {
         info!("Cron Enabled");
         supervisor.spawn(
             "cron",
@@ -204,4 +241,34 @@ async fn run_discord_bot(
     shutdown.cancelled().await;
 
     Ok(())
+}
+
+#[cfg(test)]
+mod boot_manifest_tests {
+    use cja::posthog_manifest::BootManifest;
+
+    use super::*;
+
+    /// Invalid declarations must return `Err` even with no capture token:
+    /// cja validates the manifest before reading `PostHogCredentials`, so
+    /// boot surfaces the problem instead of swallowing it. Asserted with no
+    /// env mutation — the `Err` path never touches the environment or the
+    /// network, and the lazy pool is never queried.
+    #[tokio::test]
+    async fn emit_boot_manifest_rejects_invalid_declaration() {
+        let pool = crate::http_server::test_helpers::lazy_test_pool();
+        let state = crate::http_server::test_helpers::create_test_state(pool).await;
+        let registry = crate::cron::cron_registry();
+        let tz = crate::cron::cron_timezone().unwrap();
+
+        let empty_name = BootManifest::new("", &registry, &tz, &[], &[]);
+        let result =
+            cja::posthog_manifest::emit_boot_manifest::<Jobs, AppState>(&state, &empty_name);
+        assert!(result.is_err(), "empty app name must be rejected");
+
+        let unknown_critical = BootManifest::new("server", &registry, &tz, &["NoSuchJob"], &[]);
+        let result =
+            cja::posthog_manifest::emit_boot_manifest::<Jobs, AppState>(&state, &unknown_critical);
+        assert!(result.is_err(), "unknown critical job must be rejected");
+    }
 }
