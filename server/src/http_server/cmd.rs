@@ -119,23 +119,14 @@ pub(crate) async fn serve() -> Result<()> {
     *discord.app_state_holder.lock().unwrap() = Some(app_state.clone());
     let job_registry = Jobs;
 
-    // Build the cron registry once so it can seed the Eyes boot manifest below
-    // and then drive the cron worker (when enabled).
+    // Build the cron registry once to drive the cron worker (when enabled).
     let cron_registry = crate::cron::cron_registry();
-
-    // Emit this app's shape (job types, cron schedules, build version) to Eyes
-    // at boot; fire-and-forget and a no-op unless EYES_ORG_ID/EYES_APP_ID are
-    // set. Reflects the full deployed shape even if JOBS_DISABLED/CRON_DISABLED
-    // turn the workers off for this process.
-    cja::eyes_manifest::send_boot_manifest::<Jobs, AppState>(
-        Some(env!("CARGO_PKG_VERSION")),
-        option_env!("VERGEN_GIT_SHA"),
-        Some(&cron_registry),
-    );
+    let timezone = crate::cron::cron_timezone()?;
 
     // Registers SIGTERM and SIGINT (Fly sends SIGINT, see `kill_signal` in
-    // fly.toml) and stops every task within the budget. The default budget is
-    // 2s of job drain plus 2s of exit grace, which fits the 5s `kill_timeout`.
+    // fly.toml) and stops every task within the budget. cja#105 defaults are
+    // 1s of job drain plus 0.5s of exit grace (plus up to 3s of telemetry
+    // flush, inside `main`), which fits the 5s `kill_timeout`.
     let mut supervisor = Supervisor::new(ShutdownBudget::from_env())?;
     let shutdown = supervisor.shutdown_token();
 
@@ -177,7 +168,7 @@ pub(crate) async fn serve() -> Result<()> {
         info!("Cron Enabled");
         supervisor.spawn(
             "cron",
-            run_cron(app_state.clone(), cron_registry, shutdown.clone()),
+            run_cron(app_state.clone(), cron_registry, timezone, shutdown.clone()),
         );
     } else {
         info!("Cron Disabled");

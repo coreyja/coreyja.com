@@ -1,2 +1,2 @@
 [env]
-FONT_AWESOME_TOKEN = "{{ exec(command='mull secrets get font-awesome') }}"
+FONT_AWESOME_TOKEN = "{{ exec(command='mull secrets get byte/font-awesome/api/token 2>/dev/null || true') }}"
