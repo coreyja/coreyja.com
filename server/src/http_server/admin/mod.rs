@@ -1,5 +1,3 @@
-use std::fmt::Display;
-
 use axum::{extract::State, response::IntoResponse};
 use maud::{html, Render};
 
@@ -75,7 +73,7 @@ pub(crate) async fn dashboard(
             @for last_refresh_at in last_refresh_ats {
                 div class="my-2" {
                     h4 class="text-md" { (last_refresh_at.key) }
-                    p { "Last Refreshed: " (Timestamp(last_refresh_at.last_refresh_at)) }
+                    p { "Last Refreshed: " (utc_zoned(last_refresh_at.last_refresh_at)) }
                 }
             }
 
@@ -87,11 +85,11 @@ pub(crate) async fn dashboard(
 
                 h5 class="py-2 text-lg" { "Youtube Videos" }
                 @if let Some(job) = youtube_refresh_job {
-                    p { "Refresh Job Enqueued At: " (job.created_at) }
-                    p { "Refresh Job Run At: " (job.run_at) }
+                    p { "Refresh Job Enqueued At: " (job.created_at.to_jiff()) }
+                    p { "Refresh Job Run At: " (job.run_at.to_jiff()) }
 
                     @if let Some((locked_at, locked_by)) = job.locked_at.zip(job.locked_by) {
-                        p { "Refresh Job Locked At: " (locked_at) }
+                        p { "Refresh Job Locked At: " (locked_at.to_jiff()) }
                         p { "Refresh Job Locked By: " (locked_by) }
                     }
                 }
@@ -110,8 +108,8 @@ pub(crate) async fn dashboard(
                 @if let Some(actor_id) = &installation.external_actor_id {
                     p { "Linear Actor ID: " (actor_id) }
                 }
-                p { "Installation Created: " (Timestamp(installation.created_at)) }
-                p { "Last Updated: " (Timestamp(installation.updated_at)) }
+                p { "Installation Created: " (utc_zoned(installation.created_at)) }
+                p { "Last Updated: " (utc_zoned(installation.updated_at)) }
                 a href="/api/linear/auth" class="text-blue-500 hover:underline" { "Re-authenticate Linear" }
             } @else {
                 p { "No Linear installation found" }
@@ -124,14 +122,15 @@ pub(crate) async fn dashboard(
     ))
 }
 
-struct MaybeTimestamp<T: chrono::TimeZone>(Option<chrono::DateTime<T>>);
-struct Timestamp<T: chrono::TimeZone>(chrono::DateTime<T>);
+struct MaybeTimestamp(pub Option<jiff::ZonedDateTime>);
+struct Timestamp(pub jiff::ZonedDateTime);
 
-impl<T: chrono::TimeZone> Render for MaybeTimestamp<T>
-where
-    T: chrono::TimeZone,
-    T::Offset: Display,
-{
+/// A macro-decoded `TIMESTAMPTZ` (cja's jiff-sqlx wrapper) rendered in UTC.
+fn utc_zoned(ts: cja::jiff_sqlx::Timestamp) -> Timestamp {
+    Timestamp(ts.to_jiff().to_zoned_datetime(jiff::tz::TimeZone::UTC))
+}
+
+impl Render for MaybeTimestamp {
     fn render(&self) -> maud::Markup {
         if let Some(timestamp) = self.0.clone() {
             Timestamp(timestamp).render()
@@ -143,22 +142,18 @@ where
     }
 }
 
-impl<T> Render for Timestamp<T>
-where
-    T: chrono::TimeZone,
-    T::Offset: Display,
-{
+impl Render for Timestamp {
     fn render(&self) -> maud::Markup {
-        let timestamp = self.0.clone();
-        let now = chrono::Utc::now().with_timezone(&timestamp.timezone());
-        let duration = timestamp.clone() - now;
-        let human_time = chrono_humanize::HumanTime::from(duration);
+        let now = jiff::Timestamp::now();
+        let duration = self.0.timestamp() - now;
+        let human_time = crate::human_time::human_time(duration);
 
         // Format timestamp with timezone
-        let timestamp_with_tz = timestamp.format("%Y-%m-%d %H:%M:%S %Z").to_string();
-        let utc_time = timestamp
-            .with_timezone(&chrono::Utc)
-            .format("%Y-%m-%d %H:%M:%S UTC")
+        let timestamp_with_tz = self.0.strftime("%Y-%m-%d %H:%M:%S %Z").to_string();
+        let utc_time = self
+            .0
+            .with_time_zone(jiff::tz::TimeZone::UTC)
+            .strftime("%Y-%m-%d %H:%M:%S UTC")
             .to_string();
         let title = if timestamp_with_tz.contains("UTC") {
             timestamp_with_tz
@@ -175,13 +170,28 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::{Duration, TimeZone, Utc};
-    use chrono_tz::US::Pacific;
+
+    fn utc_zoned(y: i16, m: i8, d: i8, h: i8, mi: i8) -> jiff::ZonedDateTime {
+        jiff::tz::TimeZone::UTC
+            .to_zoned_datetime(jiff::civil::date(y, m, d).at(h, mi, 0, 0))
+            .expect("valid UTC datetime")
+    }
+
+    fn pacific_zoned(y: i16, m: i8, d: i8, h: i8, mi: i8) -> jiff::ZonedDateTime {
+        jiff::tz::TimeZone::get("America/Los_Angeles")
+            .expect("valid timezone")
+            .to_zoned_datetime(jiff::civil::date(y, m, d).at(h, mi, 0, 0))
+            .expect("unambiguous Pacific datetime")
+    }
+
+    fn utc_now_zoned() -> jiff::ZonedDateTime {
+        jiff::Timestamp::now().to_zoned_datetime(jiff::tz::TimeZone::UTC)
+    }
 
     #[test]
     fn test_timestamp_in_past() {
         // Create a timestamp 2 hours ago
-        let two_hours_ago = Utc::now() - Duration::hours(2);
+        let two_hours_ago = utc_now_zoned() - jiff::SignedDuration::from_hours(2);
         let timestamp = Timestamp(two_hours_ago);
 
         let rendered = timestamp.render().into_string();
@@ -206,7 +216,7 @@ mod tests {
     #[test]
     fn test_timestamp_in_future() {
         // Create a timestamp 3 hours in the future
-        let three_hours_future = Utc::now() + Duration::hours(3);
+        let three_hours_future = utc_now_zoned() + jiff::SignedDuration::from_hours(3);
         let timestamp = Timestamp(three_hours_future);
 
         let rendered = timestamp.render().into_string();
@@ -231,7 +241,7 @@ mod tests {
     #[test]
     fn test_timestamp_different_timezone() {
         // Create a timestamp in Pacific timezone
-        let pacific_time = Pacific.with_ymd_and_hms(2024, 1, 15, 10, 30, 0).unwrap();
+        let pacific_time = pacific_zoned(2024, 1, 15, 10, 30);
         let timestamp = Timestamp(pacific_time);
 
         let rendered = timestamp.render().into_string();
@@ -254,7 +264,7 @@ mod tests {
     #[test]
     fn test_timestamp_utc_timezone() {
         // Create a timestamp in UTC
-        let utc_time = Utc.with_ymd_and_hms(2024, 1, 15, 10, 30, 0).unwrap();
+        let utc_time = utc_zoned(2024, 1, 15, 10, 30);
         let timestamp = Timestamp(utc_time);
 
         let rendered = timestamp.render().into_string();
@@ -269,7 +279,7 @@ mod tests {
 
     #[test]
     fn test_maybe_timestamp_with_none() {
-        let maybe_timestamp: MaybeTimestamp<Utc> = MaybeTimestamp(None);
+        let maybe_timestamp = MaybeTimestamp(None);
 
         let rendered = maybe_timestamp.render().into_string();
 
@@ -286,7 +296,7 @@ mod tests {
 
     #[test]
     fn test_maybe_timestamp_with_some() {
-        let past_time = Utc::now() - Duration::days(1);
+        let past_time = utc_now_zoned() - jiff::SignedDuration::from_hours(24);
         let maybe_timestamp = MaybeTimestamp(Some(past_time));
 
         let rendered = maybe_timestamp.render().into_string();

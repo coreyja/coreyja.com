@@ -31,13 +31,14 @@ pub(crate) async fn home_page(
     recent_posts.truncate(3);
 
     let recent_videos = sqlx::query_as!(
-        YoutubeVideo,
+        crate::http_server::pages::videos::YoutubeVideoRow,
         "SELECT *
         FROM YoutubeVideos
         ORDER BY published_at DESC LIMIT 3"
     )
     .fetch_all(&app_state.db)
     .await?;
+    let recent_videos: Vec<YoutubeVideo> = recent_videos.into_iter().map(Into::into).collect();
 
     // let bytes = get_most_recent_bytes();
     // let most_recent_byte = bytes.first();

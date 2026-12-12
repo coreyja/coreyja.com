@@ -10,7 +10,7 @@ test_auth = []
 [dependencies]
 rss = { workspace = true }
 color-eyre = { workspace = true }
-chrono = { workspace = true }
+jiff = { workspace = true }
 
 serde = { workspace = true }
 serde_yaml = { workspace = true }

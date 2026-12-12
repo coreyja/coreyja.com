@@ -6,42 +6,90 @@
       {
         "ordinal": 0,
         "name": "meal_plan_entry_id!",
-        "type_info": "Uuid"
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "meal_plan_entries",
+            "name": "meal_plan_entry_id"
+          }
+        }
       },
       {
         "ordinal": 1,
         "name": "meal_plan_id!",
-        "type_info": "Uuid"
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "meal_plan_entries",
+            "name": "meal_plan_id"
+          }
+        }
       },
       {
         "ordinal": 2,
         "name": "recipe_id!",
-        "type_info": "Uuid"
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "meal_plan_entries",
+            "name": "recipe_id"
+          }
+        }
       },
       {
         "ordinal": 3,
         "name": "date",
-        "type_info": "Date"
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "meal_plan_entries",
+            "name": "date"
+          }
+        }
       },
       {
         "ordinal": 4,
         "name": "meal_type: MealType",
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "meal_plan_entries",
+            "name": "meal_type"
+          }
+        }
       },
       {
         "ordinal": 5,
         "name": "servings_override",
-        "type_info": "Int4"
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "meal_plan_entries",
+            "name": "servings_override"
+          }
+        }
       },
       {
         "ordinal": 6,
         "name": "created_at",
-        "type_info": "Timestamptz"
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "meal_plan_entries",
+            "name": "created_at"
+          }
+        }
       },
       {
         "ordinal": 7,
         "name": "updated_at",
-        "type_info": "Timestamptz"
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "meal_plan_entries",
+            "name": "updated_at"
+          }
+        }
       }
     ],
     "parameters": {

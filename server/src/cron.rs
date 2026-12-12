@@ -28,8 +28,7 @@ pub(crate) fn cron_registry() -> CronRegistry<AppState> {
 /// The IANA timezone the crons run in. One source for the cron worker, the
 /// admin crons page's `next_run`, and the Blink boot manifest.
 pub(crate) fn cron_timezone() -> cja::Result<jiff::tz::TimeZone> {
-    jiff::tz::TimeZone::get("America/New_York")
-        .wrap_err("Failed to load America/New_York timezone")
+    jiff::tz::TimeZone::get("America/New_York").wrap_err("Failed to load America/New_York timezone")
 }
 
 pub(crate) async fn run_cron(
@@ -38,14 +37,9 @@ pub(crate) async fn run_cron(
     timezone: jiff::tz::TimeZone,
     shutdown: cja::jobs::CancellationToken,
 ) -> cja::Result<()> {
-    Worker::new_with_timezone(
-        app_state,
-        registry,
-        timezone,
-        Duration::from_secs(10),
-    )
-    .run(shutdown)
-    .await;
+    Worker::new_with_timezone(app_state, registry, timezone, Duration::from_secs(10))
+        .run(shutdown)
+        .await;
 
     Ok(())
 }

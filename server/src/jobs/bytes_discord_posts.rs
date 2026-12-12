@@ -1,4 +1,3 @@
-use chrono::{DateTime, Utc};
 use cja::jobs::Job;
 use color_eyre::eyre::{Context as _, ContextCompat as _};
 use db::DiscordChannel;
@@ -23,8 +22,8 @@ struct CookdWebhook {
     player_github_username: Option<String>,
     player_github_email: Option<String>,
     score: i32,
-    created_at: DateTime<Utc>,
-    updated_at: DateTime<Utc>,
+    created_at: jiff::Timestamp,
+    updated_at: jiff::Timestamp,
     slug: String,
     subdomain: String,
 }

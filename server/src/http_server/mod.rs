@@ -5,7 +5,6 @@ use axum::{
     routing::{get, post},
     Router,
 };
-use chrono::{DateTime, NaiveTime, Utc};
 use include_dir::{include_dir, Dir};
 
 use posts::{
@@ -87,6 +86,15 @@ pub(crate) trait ToRssItem {
     ) -> Result<rss::Item>;
 }
 
+/// RFC 2822 writer for RSS `pubDate` (RSS 2.0 requires RFC 822/2822).
+/// `Date::to_zoned_datetime(UTC)` goes from the civil date to midnight UTC,
+/// and `jiff::fmt::rfc2822::to_string` is the only RFC 2822 formatter jiff
+/// has (no `.to_rfc2822()` method exists on any jiff type).
+pub(crate) fn rss_pub_date(d: jiff::civil::Date) -> crate::Result<String> {
+    let midnight_utc = d.to_zoned_datetime(jiff::tz::TimeZone::UTC)?;
+    jiff::fmt::rfc2822::to_string(&midnight_utc).map_err(Into::into)
+}
+
 impl<FrontMatter> ToRssItem for Post<FrontMatter>
 where
     FrontMatter: PostedOn + Title,
@@ -99,8 +107,7 @@ where
     ) -> Result<rss::Item> {
         let link = self.absolute_link(config);
 
-        let posted_on: DateTime<Utc> = self.posted_on().and_time(NaiveTime::MIN).and_utc();
-        let formatted_date = posted_on.to_rfc2822();
+        let formatted_date = rss_pub_date(self.posted_on())?;
 
         Ok(rss::ItemBuilder::default()
             .title(Some(self.title().to_string()))

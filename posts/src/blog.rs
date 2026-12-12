@@ -1,8 +1,8 @@
 use path_absolutize::Absolutize;
 use std::path::{Path, PathBuf};
 
-use chrono::{DateTime, NaiveDate, Utc};
 use include_dir::{include_dir, Dir, File};
+use jiff::{civil::Date, Timestamp};
 use markdown::mdast::Node;
 use serde::{Deserialize, Serialize};
 
@@ -51,7 +51,7 @@ impl BlogPost {
         &self.ast
     }
 
-    pub fn date(&self) -> &NaiveDate {
+    pub fn date(&self) -> &jiff::civil::Date {
         &self.frontmatter.date
     }
 
@@ -237,14 +237,14 @@ pub enum Track {
 #[derive(Deserialize, Serialize, Debug, Clone, PartialEq)]
 pub struct BlogFrontMatter {
     pub title: String,
-    pub date: NaiveDate,
+    pub date: Date,
     #[serde(default)]
     pub track: Track,
     #[serde(default = "default_is_newsletter")]
     pub is_newsletter: bool,
     pub bsky_url: Option<String>,
     /// When to send the newsletter. If `None` and `is_newsletter` is true, send immediately.
-    pub newsletter_send_at: Option<DateTime<Utc>>,
+    pub newsletter_send_at: Option<Timestamp>,
     /// Buttondown email ID, populated after publishing to Buttondown.
     pub buttondown_id: Option<String>,
     /// Absolute URL of an OG image to use instead of the auto-generated branded card.
@@ -279,7 +279,7 @@ fn default_publication() -> String {
 }
 
 impl PostedOn for BlogFrontMatter {
-    fn posted_on(&self) -> chrono::NaiveDate {
+    fn posted_on(&self) -> Date {
         self.date
     }
 }
@@ -352,7 +352,7 @@ mod test {
         let path = PathBuf::from("2020-01-01-test/index.md");
         let meta = BlogFrontMatter {
             title: "Sample Post".to_string(),
-            date: NaiveDate::default(),
+            date: jiff::civil::date(1970, 1, 1),
             track: Track::default(),
             is_newsletter: false,
             bsky_url: None,
@@ -393,7 +393,7 @@ mod test {
             }),
             frontmatter: BlogFrontMatter {
                 title: "T".to_string(),
-                date: NaiveDate::default(),
+                date: jiff::civil::date(1970, 1, 1),
                 track: Track::default(),
                 is_newsletter,
                 bsky_url: None,

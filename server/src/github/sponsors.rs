@@ -1,4 +1,4 @@
-use chrono::DateTime as ChronoDateTime;
+use cja::jiff_sqlx::ToSqlx as _;
 use cja::Result;
 use graphql_client::{reqwest::post_graphql, GraphQLQuery};
 use serde::{Deserialize, Serialize};
@@ -8,7 +8,7 @@ use uuid::Uuid;
 
 use self::get_sponsors::Variables;
 
-type DateTime = ChronoDateTime<chrono::Utc>;
+type DateTime = jiff::Timestamp;
 
 // The paths are relative to the directory where your `Cargo.toml` is located.
 // Both json and the GraphQL schema language are supported as sources for the schema
@@ -139,7 +139,7 @@ async fn insert_sponsors(sponsors: &[Sponsor], pool: &Pool<Postgres>) -> Result<
             .push_bind(sponsor.sponsor_type.as_db())
             .push_bind(sponsor.id.clone())
             .push_bind(sponsor.login.clone())
-            .push_bind(sponsor.created_at)
+            .push_bind(sponsor.created_at.to_sqlx())
             .push_bind(sponsor.is_active)
             .push_bind(sponsor.is_one_time_payment)
             .push_bind(sponsor.tier.as_ref().map(|t| t.name.clone()))
@@ -236,7 +236,6 @@ pub struct GithubSponsorFromDB {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::Utc;
     use sqlx::PgPool;
 
     fn create_test_sponsor(id: &str, login: &str, is_active: bool) -> Sponsor {
@@ -245,7 +244,7 @@ mod tests {
             id: id.to_string(),
             login: login.to_string(),
             name: Some(format!("Test User {login}")),
-            created_at: Utc::now(),
+            created_at: jiff::Timestamp::now(),
             is_active,
             is_one_time_payment: false,
             tier: Some(Tier {
@@ -423,7 +422,7 @@ mod tests {
             id: "gh_org_1".to_string(),
             login: "testorg".to_string(),
             name: Some("Test Organization".to_string()),
-            created_at: Utc::now(),
+            created_at: jiff::Timestamp::now(),
             is_active: true,
             is_one_time_payment: true,
             tier: None,
@@ -476,7 +475,7 @@ mod tests {
             .unwrap();
 
         assert_eq!(refresh_record.key, "test_key");
-        assert!(refresh_record.last_refresh_at < Utc::now());
+        assert!(refresh_record.last_refresh_at.to_jiff() < jiff::Timestamp::now());
 
         let original_time = refresh_record.last_refresh_at;
 

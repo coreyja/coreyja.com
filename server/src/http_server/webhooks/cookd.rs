@@ -1,4 +1,5 @@
 use axum::{extract::State, http::StatusCode, response::IntoResponse, Json};
+use cja::jiff_sqlx::ToSqlx as _;
 use cja::{app_state::AppState as _, color_eyre::eyre::Context, jobs::Job as _};
 use serde_json::{json, Value};
 
@@ -26,7 +27,7 @@ pub(crate) async fn handler(
         .context("Could not parse payload into CookdWebhook expected JSON")
         .with_status(StatusCode::UNPROCESSABLE_ENTITY)?;
 
-    let now = chrono::Utc::now();
+    let now = jiff::Timestamp::now();
 
     let db_result = sqlx::query!(
         r#"
@@ -37,8 +38,8 @@ pub(crate) async fn handler(
         payload.slug,
         payload.player_response,
         payload.score,
-        now,
-        now
+        now.to_sqlx(),
+        now.to_sqlx()
     ).fetch_one(state.db()).await.context("Could not insert webhook payload into database")?;
 
     let job = PostByteSubmission {

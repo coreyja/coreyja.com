@@ -1,4 +1,5 @@
 use cja::color_eyre;
+use cja::jiff_sqlx::ToSqlx as _;
 use cja::jobs::Job;
 use google_youtube3::{
     api::PlaylistItem, hyper::client::HttpConnector, hyper_rustls::HttpsConnector, YouTube,
@@ -282,6 +283,13 @@ async fn insert_youtube_video_page(
             .published_at
             .ok_or_else(|| color_eyre::eyre::eyre!("No published_at found for item"))?;
 
+        // google-youtube3 still exposes chrono's `DateTime<Utc>` here; convert
+        // at the ingestion edge through its RFC 3339 string (no chrono import).
+        let published: jiff::Timestamp = published_at
+            .to_rfc3339()
+            .parse()
+            .map_err(|e| cja::color_eyre::eyre::eyre!("Invalid published_at: {e}"))?;
+
         let thumbnail_url = snippet
             .thumbnails
             .and_then(|thumbnails| thumbnails.high)
@@ -310,7 +318,7 @@ async fn insert_youtube_video_page(
             video_id,
             title,
             description,
-            published_at.naive_utc(),
+            jiff::tz::TimeZone::UTC.to_datetime(published).to_sqlx(),
             thumbnail_url,
         )
         .fetch_one(db)

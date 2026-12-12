@@ -1,5 +1,4 @@
 use async_trait::async_trait;
-use chrono::Utc;
 use poise::serenity_prelude as serenity;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -251,7 +250,7 @@ impl ProcessDiscordMessage {
         let message_data = json!({
             "type": "discord_message",
             "data": event_data,
-            "timestamp": Utc::now().to_rfc3339(),
+            "timestamp": jiff::Timestamp::now().to_string(),
         });
 
         Stitch::create_discord_message(

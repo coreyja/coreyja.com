@@ -65,7 +65,7 @@ impl CardTag {
 
 pub struct CardData<'a> {
     pub title: &'a str,
-    pub date: chrono::NaiveDate,
+    pub date: jiff::civil::Date,
     pub tag: CardTag,
     /// Optional subtitle/tagline. When `Some`, replaces the rendered date
     /// on the card. Matches the publication card pattern where the bottom
@@ -175,7 +175,7 @@ pub fn render_card_svg(data: &CardData<'_>) -> String {
     let svg = svg.replace("{{font_face}}", QUICKSAND_FONT_CSS.as_str());
     let svg = svg.replace("{{logo_svg_contents}}", super::LOGO_DARK_FLAT_SVG);
     let svg = substitute_title(&svg, data.title);
-    let formatted_date = data.date.format("%B %-d, %Y").to_string();
+    let formatted_date = data.date.strftime("%B %-d, %Y").to_string();
     let date_escaped = html_escape::encode_text(&formatted_date).into_owned();
     let svg = if let Some(s) = data.subtitle {
         // Subtitle present: subtitle replaces the date in the bottom-left,
@@ -337,7 +337,7 @@ mod tests {
     fn sample_data() -> CardData<'static> {
         CardData {
             title: "Sample Title",
-            date: chrono::NaiveDate::from_ymd_opt(2026, 1, 10).unwrap(),
+            date: jiff::civil::date(2026, 1, 10),
             tag: CardTag::Posts,
             subtitle: None,
             youtube_thumbnail_b64: None,
@@ -409,7 +409,7 @@ mod tests {
     fn render_card_svg_with_subtitle_emits_both_subtitle_and_date() {
         let data = CardData {
             title: "Hello",
-            date: chrono::NaiveDate::from_ymd_opt(2026, 1, 10).unwrap(),
+            date: jiff::civil::date(2026, 1, 10),
             tag: CardTag::Posts,
             subtitle: Some("My great tagline"),
             youtube_thumbnail_b64: None,
@@ -472,7 +472,7 @@ mod tests {
     fn render_card_svg_emits_line_2_when_title_spans_two_lines() {
         let data = CardData {
             title: "This is a long enough blog post title to force two-line wrapping",
-            date: chrono::NaiveDate::from_ymd_opt(2026, 1, 10).unwrap(),
+            date: jiff::civil::date(2026, 1, 10),
             tag: CardTag::Posts,
             subtitle: None,
             youtube_thumbnail_b64: None,
@@ -499,7 +499,7 @@ mod tests {
     fn render_card_svg_includes_data_uri_when_thumbnail_present() {
         let data = CardData {
             title: "Sample",
-            date: chrono::NaiveDate::from_ymd_opt(2026, 1, 10).unwrap(),
+            date: jiff::civil::date(2026, 1, 10),
             tag: CardTag::Podcast,
             subtitle: None,
             youtube_thumbnail_b64: Some("ZmFrZWltYWdl".to_string()),
@@ -513,7 +513,7 @@ mod tests {
     fn render_card_svg_escapes_xml_special_chars_in_title() {
         let data = CardData {
             title: "Title with <html> & \"quotes\"",
-            date: chrono::NaiveDate::from_ymd_opt(2026, 1, 10).unwrap(),
+            date: jiff::civil::date(2026, 1, 10),
             tag: CardTag::Posts,
             subtitle: None,
             youtube_thumbnail_b64: None,

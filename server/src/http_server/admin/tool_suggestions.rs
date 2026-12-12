@@ -106,7 +106,7 @@ pub(crate) async fn tool_suggestions_list(
 
                             div class="flex justify-between items-center text-xs text-gray-500 mt-2" {
                                 div {
-                                    "Suggested: " (Timestamp(suggestion.created_at))
+                                    "Suggested: " (Timestamp(suggestion.created_at.to_zoned_datetime(jiff::tz::TimeZone::UTC)))
                                 }
                                 @if let Some(thread_info) = thread_info {
                                     a href={"/admin/threads?thread=" (thread_info.thread_id) "&stitch=" (suggestion.previous_stitch_id)}

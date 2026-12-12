@@ -1,5 +1,5 @@
-use chrono::{DateTime, Utc};
 use color_eyre::Result;
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use sqlx::postgres::PgPoolOptions;
 
@@ -58,6 +58,6 @@ pub struct DiscordChannel {
     pub channel_topic: Option<String>,
     pub channel_id: String,
     pub purpose: String,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
 }

@@ -1,6 +1,6 @@
 use bigdecimal::BigDecimal;
-use chrono::{DateTime, Utc};
 use color_eyre::Result;
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use sqlx::{PgPool, Type};
 use std::fmt;
@@ -161,8 +161,10 @@ pub struct Unit {
     pub name: String,
     #[sqlx(rename = "type")]
     pub unit_type: Option<UnitType>,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    #[sqlx(try_from = "cja::jiff_sqlx::Timestamp")]
+    pub created_at: Timestamp,
+    #[sqlx(try_from = "cja::jiff_sqlx::Timestamp")]
+    pub updated_at: Timestamp,
 }
 
 impl Unit {
@@ -213,8 +215,8 @@ pub struct Ingredient {
     pub name: String,
     pub category: Option<String>,
     pub default_unit_id: Option<Uuid>,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
 }
 
 impl Ingredient {
@@ -305,8 +307,10 @@ pub struct RecipeIngredient {
     pub temperature: Option<IngredientTemperature>,
     pub is_optional: Option<bool>,
     pub notes: Option<String>,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    #[sqlx(try_from = "cja::jiff_sqlx::Timestamp")]
+    pub created_at: Timestamp,
+    #[sqlx(try_from = "cja::jiff_sqlx::Timestamp")]
+    pub updated_at: Timestamp,
 }
 
 impl RecipeIngredient {

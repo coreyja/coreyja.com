@@ -1,4 +1,3 @@
-use chrono::{DateTime, Utc};
 use cja::color_eyre::eyre::Context;
 use serde::{Deserialize, Serialize};
 
@@ -37,7 +36,7 @@ pub struct CreateEmailRequest {
     pub body: String,
     pub status: EmailStatus,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub publish_date: Option<DateTime<Utc>>,
+    pub publish_date: Option<jiff::Timestamp>,
 }
 
 /// Response from creating an email
@@ -135,9 +134,7 @@ mod tests {
 
     #[test]
     fn test_create_email_request_with_schedule() {
-        let publish_date = DateTime::parse_from_rfc3339("2026-01-25T12:00:00Z")
-            .unwrap()
-            .with_timezone(&Utc);
+        let publish_date = "2026-01-25T12:00:00Z".parse::<jiff::Timestamp>().unwrap();
 
         let request = CreateEmailRequest {
             subject: "Scheduled Newsletter".to_string(),
