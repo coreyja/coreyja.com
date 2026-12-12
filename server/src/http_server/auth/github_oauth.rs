@@ -26,6 +26,12 @@ pub struct GitHubOAuthCode {
     state: Option<Uuid>,
 }
 
+// The four created_at/updated_at properties in this vendored schema have
+// their `"format": "date-time"` deliberately stripped (they are plain
+// `"type": "string"`): with the format present, typify generates chrono
+// types instead of String, and this app no longer depends on chrono
+// directly after the jiff port. Re-syncing this file from GitHub's upstream
+// schema must strip the format again.
 typify::import_types!("src/http_server/auth/github_token_response.schema.json");
 
 impl GithubUser {

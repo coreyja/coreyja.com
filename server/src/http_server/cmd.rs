@@ -112,6 +112,27 @@ async fn pageview_middleware(
     next.run(request).await
 }
 
+/// Parse the worker role gates from their raw env values: a role is enabled
+/// only when its `*_DISABLED` var is unset or equals "false"; any other
+/// value (including "true") disables it. This is exactly the parse the job
+/// and cron worker spawn branches use, so the spawn branches and the boot
+/// manifest gate below share one decision.
+fn worker_roles(jobs_disabled: Option<&str>, cron_disabled: Option<&str>) -> (bool, bool) {
+    fn role_enabled(disabled: Option<&str>) -> bool {
+        disabled.unwrap_or("false") == "false"
+    }
+
+    (role_enabled(jobs_disabled), role_enabled(cron_disabled))
+}
+
+/// Only the process role with the complete cron + job registries (web +
+/// jobs + cron in one process) may emit the boot manifest. A partial role
+/// must never emit, because a later partial snapshot would overwrite the
+/// full one in `PostHog`.
+fn should_emit_manifest(jobs_enabled: bool, cron_enabled: bool) -> bool {
+    jobs_enabled && cron_enabled
+}
+
 pub(crate) async fn serve() -> Result<()> {
     let discord = crate::discord::setup().await?;
 
@@ -124,13 +145,12 @@ pub(crate) async fn serve() -> Result<()> {
     let cron_registry = crate::cron::cron_registry();
     let timezone = crate::cron::cron_timezone()?;
 
-    // Worker gates, exact current semantics ("DISABLED" set to anything other
-    // than "false" disables). Parsed once and reused for the spawn branches
-    // and the boot manifest gate below.
-    let jobs_enabled =
-        std::env::var("JOBS_DISABLED").unwrap_or_else(|_| "false".to_string()) == "false";
-    let cron_enabled =
-        std::env::var("CRON_DISABLED").unwrap_or_else(|_| "false".to_string()) == "false";
+    // Worker gates, parsed once and reused for the spawn branches and the
+    // boot manifest gate below.
+    let (jobs_enabled, cron_enabled) = worker_roles(
+        std::env::var("JOBS_DISABLED").ok().as_deref(),
+        std::env::var("CRON_DISABLED").ok().as_deref(),
+    );
 
     // Blink discovers this app's crons, jobs and HTTP monitors only from the
     // `cja_manifest` PostHog capture event. Exactly one process role emits,
@@ -143,7 +163,7 @@ pub(crate) async fn serve() -> Result<()> {
     // registry moves into run_cron; the send is spawned by cja and never
     // blocks boot, but an invalid declaration returns Err even with no
     // token, so boot fails loudly.
-    if jobs_enabled && cron_enabled {
+    if should_emit_manifest(jobs_enabled, cron_enabled) {
         cja::posthog_manifest::emit_boot_manifest::<Jobs, AppState>(
             &app_state,
             &cja::posthog_manifest::BootManifest::new(
@@ -248,6 +268,48 @@ mod boot_manifest_tests {
     use cja::posthog_manifest::BootManifest;
 
     use super::*;
+
+    /// A role is enabled only when its `*_DISABLED` var is unset or equals
+    /// "false"; anything else (including "true" or a junk value) disables
+    /// it. Only the role with BOTH workers enabled may emit the manifest.
+    #[test]
+    fn manifest_emits_when_both_gates_unset() {
+        let (jobs, cron) = worker_roles(None, None);
+        assert_eq!((jobs, cron), (true, true));
+        assert!(should_emit_manifest(jobs, cron));
+    }
+
+    #[test]
+    fn manifest_emits_when_both_gates_explicitly_false() {
+        let (jobs, cron) = worker_roles(Some("false"), Some("false"));
+        assert_eq!((jobs, cron), (true, true));
+        assert!(should_emit_manifest(jobs, cron));
+    }
+
+    #[test]
+    fn manifest_skips_when_jobs_disabled() {
+        let (jobs, cron) = worker_roles(Some("true"), None);
+        assert_eq!((jobs, cron), (false, true));
+        assert!(!should_emit_manifest(jobs, cron));
+    }
+
+    #[test]
+    fn manifest_skips_when_cron_disabled() {
+        let (jobs, cron) = worker_roles(None, Some("true"));
+        assert_eq!((jobs, cron), (true, false));
+        assert!(!should_emit_manifest(jobs, cron));
+    }
+
+    #[test]
+    fn junk_gate_value_disables_that_role() {
+        let (jobs, cron) = worker_roles(None, Some("yes"));
+        assert_eq!((jobs, cron), (true, false));
+        assert!(!should_emit_manifest(jobs, cron));
+
+        let (jobs, cron) = worker_roles(Some("yes"), None);
+        assert_eq!((jobs, cron), (false, true));
+        assert!(!should_emit_manifest(jobs, cron));
+    }
 
     /// Invalid declarations must return `Err` even with no capture token:
     /// cja validates the manifest before reading `PostHogCredentials`, so

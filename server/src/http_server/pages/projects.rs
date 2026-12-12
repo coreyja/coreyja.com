@@ -84,10 +84,7 @@ pub(crate) async fn projects_index(
                       @if let Some(date) = most_recent {
                         span class="text-subtitle text-sm inline-block pl-4" {
                           "Most Recent Video: "
-                          (date
-                              .to_zoned_datetime(jiff::tz::TimeZone::UTC)
-                              .expect("UTC is never ambiguous")
-                              .strftime("%Y-%m-%d"))
+                          (date.strftime("%Y-%m-%d"))
                         }
                       }
                     }
