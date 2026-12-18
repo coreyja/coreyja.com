@@ -9,7 +9,6 @@ use self::{
     thread_processor::ProcessThreadStep, youtube_videos::RefreshVideos,
 };
 
-pub mod bytes_discord_posts;
 pub mod discord_message_processor;
 pub mod discord_thread_create_processor;
 pub mod linear_webhook_processor;
@@ -22,7 +21,6 @@ impl_job_registry!(
     AppState,
     RefreshSponsors,
     RefreshVideos,
-    bytes_discord_posts::PostByteSubmission,
     refresh_discord::RefreshDiscordChannels,
     ProcessThreadStep,
     ProcessDiscordMessage,
