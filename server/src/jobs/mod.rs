@@ -9,7 +9,6 @@ use self::{
     thread_processor::ProcessThreadStep, youtube_videos::RefreshVideos,
 };
 
-pub mod bytes_discord_posts;
 pub mod discord_message_processor;
 pub mod discord_thread_create_processor;
 pub mod linear_webhook_processor;
@@ -22,7 +21,6 @@ impl_job_registry!(
     AppState,
     RefreshSponsors,
     RefreshVideos,
-    bytes_discord_posts::PostByteSubmission,
     refresh_discord::RefreshDiscordChannels,
     ProcessThreadStep,
     ProcessDiscordMessage,
@@ -37,13 +35,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn registry_has_exactly_eight_jobs() {
+    fn registry_has_exactly_seven_jobs() {
         let mut names = <Jobs as JobRegistry<AppState>>::job_names().to_vec();
         names.sort_unstable();
         assert_eq!(
             names,
             vec![
-                "PostByteSubmission",
                 "ProcessDiscordMessage",
                 "ProcessDiscordThreadCreate",
                 "ProcessLinearWebhook",

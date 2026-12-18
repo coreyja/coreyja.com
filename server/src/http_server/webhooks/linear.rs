@@ -121,11 +121,10 @@ async fn verify_webhook_signature(
         HmacSha256::new_from_slice(webhook_secret.as_bytes()).wrap_err("Invalid webhook secret")?;
     mac.update(body);
 
-    let expected_signature = hex::encode(mac.finalize().into_bytes());
-
-    if signature != expected_signature {
-        return Err(cja::color_eyre::eyre::eyre!("Invalid webhook signature").into());
-    }
+    let signature_bytes =
+        hex::decode(signature).wrap_err("Invalid Linear-Signature header: not valid hex")?;
+    mac.verify_slice(&signature_bytes)
+        .map_err(|_| cja::color_eyre::eyre::eyre!("Invalid webhook signature"))?;
 
     Ok(())
 }
@@ -176,4 +175,87 @@ pub(crate) async fn linear_webhook(
     );
 
     ResponseResult::Ok(StatusCode::OK)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const BODY: &[u8] = b"{\"type\":\"AgentSessionEvent\"}";
+    const SECRET: &str = "test-webhook-secret";
+
+    fn headers_with_signature(sig: &str) -> HeaderMap {
+        let mut h = HeaderMap::new();
+        h.insert("linear-signature", sig.parse().unwrap());
+        h
+    }
+
+    fn sign(body: &[u8], secret: &str) -> String {
+        let mut mac = HmacSha256::new_from_slice(secret.as_bytes()).unwrap();
+        mac.update(body);
+        hex::encode(mac.finalize().into_bytes())
+    }
+
+    #[tokio::test]
+    async fn valid_signature_passes() {
+        let headers = headers_with_signature(&sign(BODY, SECRET));
+        assert!(verify_webhook_signature(&headers, BODY, SECRET)
+            .await
+            .is_ok());
+    }
+
+    #[tokio::test]
+    async fn wrong_signature_fails() {
+        // Signature computed over a DIFFERENT body: a well-formed lowercase
+        // 64-char hex tag that decodes to 32 bytes and simply does not match.
+        // (Do not tamper by case change — equivalent hex encodings pass by
+        // design; see mixed_case_hex_signature_passes.)
+        let headers = headers_with_signature(&sign(b"different body", SECRET));
+        let result = verify_webhook_signature(&headers, BODY, SECRET).await;
+        assert!(result.is_err());
+        assert!(result
+            .unwrap_err()
+            .to_string()
+            .contains("Invalid webhook signature"));
+    }
+
+    #[tokio::test]
+    async fn wrong_length_signature_fails() {
+        // 32 hex chars decode to 16 bytes. verify_slice checks the tag
+        // length first and returns Err — no panic.
+        let headers = headers_with_signature(&"0".repeat(32));
+        assert!(verify_webhook_signature(&headers, BODY, SECRET)
+            .await
+            .is_err());
+    }
+
+    #[tokio::test]
+    async fn invalid_hex_fails() {
+        // 64 non-hex characters: the string would decode to 32 bytes if the
+        // characters were hex digits, so length alone cannot explain the
+        // rejection — the failure must come from the characters. No panic.
+        let headers = headers_with_signature(&"z".repeat(64));
+        assert!(verify_webhook_signature(&headers, BODY, SECRET)
+            .await
+            .is_err());
+    }
+
+    #[tokio::test]
+    async fn missing_header_fails() {
+        assert!(verify_webhook_signature(&HeaderMap::new(), BODY, SECRET)
+            .await
+            .is_err());
+    }
+
+    #[tokio::test]
+    async fn mixed_case_hex_signature_passes() {
+        // hex::decode accepts upper/lower/mixed case; equivalent encodings
+        // decode to the same MAC bytes. The old exact-string comparison
+        // required lowercase — this pins the deliberate new behavior.
+        let uppercase = sign(BODY, SECRET).to_uppercase();
+        let headers = headers_with_signature(&uppercase);
+        assert!(verify_webhook_signature(&headers, BODY, SECRET)
+            .await
+            .is_ok());
+    }
 }
