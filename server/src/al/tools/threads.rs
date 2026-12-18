@@ -44,7 +44,7 @@ impl Tool for CompleteThread {
             context.thread.thread_id,
             json!({
                 "reason": input.reason,
-                "completed_at": chrono::Utc::now().to_rfc3339()
+                "completed_at": jiff::Timestamp::now().to_string()
             }),
         )
         .await?;

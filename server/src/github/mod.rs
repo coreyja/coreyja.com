@@ -40,8 +40,8 @@ pub(crate) async fn generate_server_token(
         &jsonwebtoken::Header::new(jsonwebtoken::Algorithm::RS256),
         &Claims {
             iss: config.app_id.to_string(),
-            iat: (chrono::Utc::now() - chrono::Duration::seconds(10)).timestamp(),
-            exp: (chrono::Utc::now() + chrono::Duration::minutes(8)).timestamp(),
+            iat: (jiff::Timestamp::now() - jiff::SignedDuration::from_secs(10)).as_second(),
+            exp: (jiff::Timestamp::now() + jiff::SignedDuration::from_secs(8 * 60)).as_second(),
         },
         &key,
     )?;
@@ -74,8 +74,8 @@ pub struct GithubLink {
     pub external_github_id: String,
     pub encrypted_access_token: Vec<u8>,
     pub encrypted_refresh_token: Vec<u8>,
-    pub access_token_expires_at: chrono::DateTime<chrono::Utc>,
-    pub refresh_token_expires_at: chrono::DateTime<chrono::Utc>,
-    pub created_at: chrono::DateTime<chrono::Utc>,
-    pub updated_at: chrono::DateTime<chrono::Utc>,
+    pub access_token_expires_at: jiff::Timestamp,
+    pub refresh_token_expires_at: jiff::Timestamp,
+    pub created_at: jiff::Timestamp,
+    pub updated_at: jiff::Timestamp,
 }

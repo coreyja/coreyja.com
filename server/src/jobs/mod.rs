@@ -27,3 +27,28 @@ impl_job_registry!(
     ProcessDiscordThreadCreate,
     ProcessLinearWebhook
 );
+
+#[cfg(test)]
+mod tests {
+    use cja::jobs::registry::JobRegistry;
+
+    use super::*;
+
+    #[test]
+    fn registry_has_exactly_seven_jobs() {
+        let mut names = <Jobs as JobRegistry<AppState>>::job_names().to_vec();
+        names.sort_unstable();
+        assert_eq!(
+            names,
+            vec![
+                "ProcessDiscordMessage",
+                "ProcessDiscordThreadCreate",
+                "ProcessLinearWebhook",
+                "ProcessThreadStep",
+                "RefreshDiscordChannels",
+                "RefreshSponsors",
+                "RefreshVideos"
+            ]
+        );
+    }
+}

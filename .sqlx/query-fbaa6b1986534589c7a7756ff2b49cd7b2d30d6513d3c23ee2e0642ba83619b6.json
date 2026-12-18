@@ -6,12 +6,24 @@
       {
         "ordinal": 0,
         "name": "encrypted_access_token",
-        "type_info": "Bytea"
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "linear_installations",
+            "name": "encrypted_access_token"
+          }
+        }
       },
       {
         "ordinal": 1,
         "name": "external_actor_id",
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "linear_installations",
+            "name": "external_actor_id"
+          }
+        }
       }
     ],
     "parameters": {

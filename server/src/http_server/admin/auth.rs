@@ -4,6 +4,7 @@ use axum::{
     extract::{Query, State},
     response::{IntoResponse, Redirect},
 };
+use cja::jiff_sqlx::ToSqlx as _;
 use serde::{Deserialize, Serialize};
 
 use crate::{http_server::auth::session::AdminUser, state::AppState};
@@ -113,7 +114,12 @@ pub(crate) async fn google_auth_callback(
         user_info.id,
         user_info.email,
         app_state.encrypt_config.encrypt(&token_data.access_token).unwrap(),
-        chrono::Utc::now() + chrono::Duration::seconds(token_data.expires_in),
+        jiff::Timestamp::now()
+            .checked_add(jiff::SignedDuration::from_secs(
+                token_data.expires_in,
+            ))
+            .expect("token expiry is representable")
+            .to_sqlx(),
         app_state.encrypt_config.encrypt(&token_data.refresh_token).unwrap(),
         token_data.scope,
     )

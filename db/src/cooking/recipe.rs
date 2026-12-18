@@ -1,6 +1,6 @@
 use bigdecimal::BigDecimal;
-use chrono::{DateTime, Utc};
 use color_eyre::Result;
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -22,8 +22,8 @@ pub struct Recipe {
     pub generated_by_stitch: Option<Uuid>,
     pub inspired_by_recipe_id: Option<Uuid>,
     pub forked_from_recipe_id: Option<Uuid>,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
 }
 
 impl Recipe {
@@ -227,7 +227,7 @@ pub struct RecipeVariation {
     pub recipe_id: Uuid,
     pub variation_id: Uuid,
     pub variation_notes: Option<String>,
-    pub created_at: DateTime<Utc>,
+    pub created_at: Timestamp,
 }
 
 impl RecipeVariation {

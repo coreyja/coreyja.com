@@ -6,17 +6,35 @@
       {
         "ordinal": 0,
         "name": "date",
-        "type_info": "Date"
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "meal_plan_entries",
+            "name": "date"
+          }
+        }
       },
       {
         "ordinal": 1,
         "name": "meal_type",
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "meal_plan_entries",
+            "name": "meal_type"
+          }
+        }
       },
       {
         "ordinal": 2,
         "name": "recipe_name",
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "recipes",
+            "name": "name"
+          }
+        }
       }
     ],
     "parameters": {

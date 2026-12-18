@@ -317,7 +317,7 @@ fn thread_list_item(twc: &ThreadWithCounts, days: i32) -> Markup {
                         span { "Type: " (format!("{:?}", thread.thread_type)) }
                         span { "Stitches: " (twc.stitch_count) }
                         span { "Children: " (twc.children_count) }
-                        span { "Created: " (Timestamp(thread.created_at)) }
+                        span { "Created: " (Timestamp(thread.created_at.to_zoned_datetime(jiff::tz::TimeZone::UTC))) }
                     }
 
                     // Tasks if any
@@ -401,8 +401,8 @@ fn render_thread_header(thread: &Thread) -> Markup {
             }
             div class="text-sm text-gray-600 space-y-1" {
                 p { "Thread ID: " code class="bg-gray-100 px-1 rounded" { (thread.thread_id) } }
-                p { "Created: " (Timestamp(thread.created_at)) }
-                p { "Updated: " (Timestamp(thread.updated_at)) }
+                p { "Created: " (Timestamp(thread.created_at.to_zoned_datetime(jiff::tz::TimeZone::UTC))) }
+                p { "Updated: " (Timestamp(thread.updated_at.to_zoned_datetime(jiff::tz::TimeZone::UTC))) }
             }
         }
     }
@@ -682,7 +682,7 @@ fn render_stitch(stitch: &Stitch) -> Markup {
                     span class="ml-2 text-sm text-gray-600" { "(" (tool_name) ")" }
                 }
                 span class="ml-2 text-sm text-gray-500" {
-                    (Timestamp(stitch.created_at))
+                    (Timestamp(stitch.created_at.to_zoned_datetime(jiff::tz::TimeZone::UTC)))
                 }
             }
 

@@ -4,7 +4,6 @@
 
 use std::sync::Arc;
 
-use cja::setup::setup_tracing;
 use clap::Parser;
 use commands::Command;
 
@@ -34,6 +33,7 @@ pub(crate) use state::{AppConfig, AppState};
 pub(crate) mod anthropic;
 pub(crate) mod buttondown;
 pub(crate) mod google;
+pub(crate) mod human_time;
 
 pub(crate) mod linear;
 
@@ -67,15 +67,26 @@ fn main() -> Result<()> {
 }
 
 async fn async_main() -> Result<()> {
-    // Keep the Eyes shutdown handle alive for the lifetime of the app so
-    // buffered telemetry is flushed on shutdown. Eyes is only active when
-    // EYES_ORG_ID and EYES_APP_ID are set in the environment.
-    let _eyes_handle = setup_tracing("server")?;
+    // Hold the telemetry handle and flush it on exit: cja's TracingConfig
+    // installs the Eyes and PostHog OTLP layers, and without the explicit
+    // `shutdown().await` every buffer is dropped on exit instead of flushed
+    // (cja bounds the flush at ~3s).
+    let telemetry = cja::setup::TracingConfig::new("server")
+        .version(env!("CARGO_PKG_VERSION"))
+        .init()?;
 
     let cli = CliArgs::parse();
     let command = cli.command.unwrap_or_default();
 
-    command.run().await
+    let result = command.run().await;
+    if let Err(error) = &result {
+        tracing::error!(error = %format!("{error:#}"), "application command failed");
+    }
+    let flush = telemetry.shutdown().await;
+    if result.is_ok() {
+        flush?;
+    }
+    result
 }
 
 #[cfg(test)]

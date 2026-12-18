@@ -1,6 +1,5 @@
 use std::path::{Path, PathBuf};
 
-use chrono::NaiveDate;
 use clap::Args;
 use posts::blog::BlogFrontMatter;
 
@@ -132,7 +131,7 @@ pub async fn publish_buttondown(args: &PublishButtondownArgs) -> cja::Result<()>
 
     // Check cutoff date
     let cutoff =
-        NaiveDate::parse_from_str(CUTOFF_DATE, "%Y-%m-%d").expect("CUTOFF_DATE should be valid");
+        jiff::civil::Date::strptime("%Y-%m-%d", CUTOFF_DATE).expect("CUTOFF_DATE should be valid");
     if frontmatter.date < cutoff {
         println!(
             "Newsletter date {} is before cutoff date {}, skipping",

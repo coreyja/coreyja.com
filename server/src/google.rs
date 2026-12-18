@@ -1,4 +1,3 @@
-use chrono::Utc;
 use cja::color_eyre::eyre::Context;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -90,7 +89,7 @@ pub(crate) struct GoogleUser {
     google_user_id: Uuid,
     encrypted_access_token: Vec<u8>,
     encrypted_refresh_token: Vec<u8>,
-    access_token_expires_at: chrono::DateTime<chrono::Utc>,
+    access_token_expires_at: jiff::Timestamp,
 }
 
 pub(crate) async fn get_valid_google_token(app_state: &AppState) -> cja::Result<String> {
@@ -109,7 +108,7 @@ pub(crate) async fn get_valid_google_token(app_state: &AppState) -> cja::Result<
     .fetch_one(&app_state.db)
     .await?;
 
-    if google_user.access_token_expires_at < Utc::now() {
+    if google_user.access_token_expires_at < jiff::Timestamp::now() {
         return refresh_google_token(app_state, &google_user).await;
     }
 

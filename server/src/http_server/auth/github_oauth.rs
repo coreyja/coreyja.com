@@ -4,6 +4,7 @@ use axum::{
 };
 use cja::{
     color_eyre::eyre::Context,
+    jiff_sqlx::ToSqlx as _,
     server::session::{AppSession as _, Session},
 };
 use db::users::UserFromDB;
@@ -25,6 +26,12 @@ pub struct GitHubOAuthCode {
     state: Option<Uuid>,
 }
 
+// The four created_at/updated_at properties in this vendored schema have
+// their `"format": "date-time"` deliberately stripped (they are plain
+// `"type": "string"`): with the format present, typify generates chrono
+// types instead of String, and this app no longer depends on chrono
+// directly after the jiff port. Re-syncing this file from GitHub's upstream
+// schema must strip the format again.
 typify::import_types!("src/http_server/auth/github_token_response.schema.json");
 
 impl GithubUser {
@@ -141,12 +148,14 @@ pub(crate) async fn github_oauth(
             "#,
                 encrypt(&oauth_response.access_token, &app_state.encrypt_config)?,
                 encrypt(&oauth_response.refresh_token, &app_state.encrypt_config)?,
-                chrono::Utc::now()
-                    + chrono::Duration::seconds(oauth_response.expires_in.try_into()?),
-                chrono::Utc::now()
-                    + chrono::Duration::seconds(
-                        oauth_response.refresh_token_expires_in.try_into()?
-                    ),
+                (jiff::Timestamp::now()
+                    + jiff::SignedDuration::from_secs(oauth_response.expires_in.try_into()?,))
+                .to_sqlx(),
+                (jiff::Timestamp::now()
+                    + jiff::SignedDuration::from_secs(
+                        oauth_response.refresh_token_expires_in.try_into()?,
+                    ))
+                .to_sqlx(),
                 github_user.login(),
                 user.github_link_id
             )
@@ -156,8 +165,8 @@ pub(crate) async fn github_oauth(
             (
                 db::users::UserFromDB {
                     user_id: user.user_id,
-                    created_at: user.created_at,
-                    updated_at: user.updated_at,
+                    created_at: user.created_at.into(),
+                    updated_at: user.updated_at.into(),
                 },
                 user.github_link_id,
             )
@@ -195,12 +204,14 @@ pub(crate) async fn github_oauth(
                 github_user.login(),
                 encrypt(&oauth_response.access_token, &app_state.encrypt_config)?,
                 encrypt(&oauth_response.refresh_token, &app_state.encrypt_config)?,
-                chrono::Utc::now()
-                    + chrono::Duration::seconds(oauth_response.expires_in.try_into()?),
-                chrono::Utc::now()
-                    + chrono::Duration::seconds(
-                        oauth_response.refresh_token_expires_in.try_into()?
-                    ),
+                (jiff::Timestamp::now()
+                    + jiff::SignedDuration::from_secs(oauth_response.expires_in.try_into()?,))
+                .to_sqlx(),
+                (jiff::Timestamp::now()
+                    + jiff::SignedDuration::from_secs(
+                        oauth_response.refresh_token_expires_in.try_into()?,
+                    ))
+                .to_sqlx(),
             )
             .fetch_one(pool)
             .await?;

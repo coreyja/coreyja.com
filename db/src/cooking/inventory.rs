@@ -1,6 +1,6 @@
 use bigdecimal::BigDecimal;
-use chrono::{DateTime, NaiveDate, Utc};
 use color_eyre::Result;
+use jiff::{civil::Date, Timestamp};
 use serde::{Deserialize, Serialize};
 use sqlx::{PgPool, Type};
 use std::fmt;
@@ -114,8 +114,10 @@ pub struct Location {
     pub name: String,
     pub parent_id: Option<Uuid>,
     pub location_type: Option<LocationType>,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    #[sqlx(try_from = "cja::jiff_sqlx::Timestamp")]
+    pub created_at: Timestamp,
+    #[sqlx(try_from = "cja::jiff_sqlx::Timestamp")]
+    pub updated_at: Timestamp,
 }
 
 impl Location {
@@ -204,18 +206,54 @@ impl Location {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Inventory {
     pub inventory_id: Uuid,
     pub ingredient_id: Uuid,
     pub quantity: BigDecimal,
     pub unit_id: Option<Uuid>,
     pub confidence_level: Option<ConfidenceLevel>,
-    pub expiration_date: Option<NaiveDate>,
+    pub expiration_date: Option<Date>,
     pub location_id: Option<Uuid>,
     pub notes: Option<String>,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
+}
+
+/// Macro-decode twin for [`Inventory`]: the `sqlx.toml` overrides decode
+/// date/time columns as cja's jiff-sqlx wrappers, and the nullable
+/// `expiration_date` decodes as `Option<wrapper>` with no `Into` to the
+/// jiff type. The `query_as!` sites target this row type and convert into
+/// `Inventory` at the boundary.
+#[derive(Debug)]
+struct InventoryRow {
+    inventory_id: Uuid,
+    ingredient_id: Uuid,
+    quantity: BigDecimal,
+    unit_id: Option<Uuid>,
+    confidence_level: Option<ConfidenceLevel>,
+    expiration_date: Option<cja::jiff_sqlx::Date>,
+    location_id: Option<Uuid>,
+    notes: Option<String>,
+    created_at: cja::jiff_sqlx::Timestamp,
+    updated_at: cja::jiff_sqlx::Timestamp,
+}
+
+impl From<InventoryRow> for Inventory {
+    fn from(row: InventoryRow) -> Self {
+        Self {
+            inventory_id: row.inventory_id,
+            ingredient_id: row.ingredient_id,
+            quantity: row.quantity,
+            unit_id: row.unit_id,
+            confidence_level: row.confidence_level,
+            expiration_date: row.expiration_date.map(Into::into),
+            location_id: row.location_id,
+            notes: row.notes,
+            created_at: row.created_at.into(),
+            updated_at: row.updated_at.into(),
+        }
+    }
 }
 
 impl Inventory {
@@ -226,7 +264,7 @@ impl Inventory {
         quantity: BigDecimal,
         unit_id: Option<Uuid>,
         confidence_level: Option<ConfidenceLevel>,
-        expiration_date: Option<NaiveDate>,
+        expiration_date: Option<Date>,
         location_id: Option<Uuid>,
         notes: Option<String>,
     ) -> Result<Self> {
@@ -235,7 +273,7 @@ impl Inventory {
             .map(std::string::ToString::to_string);
 
         let inventory = sqlx::query_as!(
-            Inventory,
+            InventoryRow,
             r#"
             INSERT INTO inventory (
                 ingredient_id,
@@ -263,14 +301,14 @@ impl Inventory {
             quantity,
             unit_id,
             confidence_level_str,
-            expiration_date,
+            expiration_date.map(cja::jiff_sqlx::ToSqlx::to_sqlx),
             location_id,
             notes
         )
         .fetch_one(pool)
         .await?;
 
-        Ok(inventory)
+        Ok(inventory.into())
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -280,7 +318,7 @@ impl Inventory {
         quantity: Option<BigDecimal>,
         unit_id: Option<Uuid>,
         confidence_level: Option<ConfidenceLevel>,
-        expiration_date: Option<NaiveDate>,
+        expiration_date: Option<Date>,
         location_id: Option<Uuid>,
         notes: Option<String>,
     ) -> Result<Self> {
@@ -289,7 +327,7 @@ impl Inventory {
             .map(std::string::ToString::to_string);
 
         let updated = sqlx::query_as!(
-            Inventory,
+            InventoryRow,
             r#"
             UPDATE inventory
             SET quantity = COALESCE($2, quantity),
@@ -315,19 +353,19 @@ impl Inventory {
             quantity,
             unit_id,
             confidence_level_str,
-            expiration_date,
+            expiration_date.map(cja::jiff_sqlx::ToSqlx::to_sqlx),
             location_id,
             notes
         )
         .fetch_one(pool)
         .await?;
 
-        Ok(updated)
+        Ok(updated.into())
     }
 
     pub async fn get_by_location(pool: &PgPool, location_id: Uuid) -> Result<Vec<Self>> {
         let inventory = sqlx::query_as!(
-            Inventory,
+            InventoryRow,
             r#"
             SELECT
                 inventory_id as "inventory_id!",
@@ -348,12 +386,12 @@ impl Inventory {
         .fetch_all(pool)
         .await?;
 
-        Ok(inventory)
+        Ok(inventory.into_iter().map(Into::into).collect())
     }
 
     pub async fn get_by_ingredient(pool: &PgPool, ingredient_id: Uuid) -> Result<Vec<Self>> {
         let inventory = sqlx::query_as!(
-            Inventory,
+            InventoryRow,
             r#"
             SELECT
                 inventory_id as "inventory_id!",
@@ -375,12 +413,12 @@ impl Inventory {
         .fetch_all(pool)
         .await?;
 
-        Ok(inventory)
+        Ok(inventory.into_iter().map(Into::into).collect())
     }
 
     pub async fn get_expiring_soon(pool: &PgPool, days: i32) -> Result<Vec<Self>> {
         let inventory = sqlx::query_as!(
-            Inventory,
+            InventoryRow,
             r#"
             SELECT
                 inventory_id as "inventory_id!",
@@ -403,6 +441,6 @@ impl Inventory {
         .fetch_all(pool)
         .await?;
 
-        Ok(inventory)
+        Ok(inventory.into_iter().map(Into::into).collect())
     }
 }
