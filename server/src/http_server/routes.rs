@@ -128,7 +128,6 @@ pub(crate) fn make_router() -> Router<AppState> {
         )
         .nest("/admin/persona", admin::persona::router())
         .nest("/admin/memories", admin::memories::router())
-        .route("/webhooks/cookd", post(webhooks::cookd::handler))
         .route(
             "/api/linear/webhooks",
             post(webhooks::linear::linear_webhook),
@@ -225,4 +224,75 @@ async fn newsletter_get(State(posts): State<Arc<BlogPosts>>) -> ResponseResult {
         templates::newsletter::newsletter_page(newsletters),
     )
         .into_response())
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::http_server::test_helpers::{create_test_app, create_test_app_with_pool};
+    use axum::{
+        body::Body,
+        http::{Request, StatusCode},
+    };
+    use tower::ServiceExt;
+
+    /// DEV-3251: the unauthenticated cookd webhook route is removed. A POST
+    /// that previously reached the handler must now fall through to the
+    /// router fallback and 404 before any body parsing or Cookd DB writes.
+    /// (This drives the bare `make_router()` exactly as `create_test_app`
+    /// builds it — no pageview middleware. Production wraps the router in
+    /// `pageview_middleware`, which resolves a session and captures a
+    /// `PostHog` event even for 404s; that middleware is out of scope here.)
+    #[tokio::test]
+    async fn cookd_webhook_route_is_gone() {
+        let app = create_test_app().await;
+
+        let resp = app
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/webhooks/cookd")
+                    .header("content-type", "application/json")
+                    .body(Body::from("{}"))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(resp.status(), StatusCode::NOT_FOUND);
+    }
+
+    /// DEV-3251: the historical leaderboard read path survives the webhook
+    /// removal — cookdwebhooks rows still render on /bytes/{slug}/leaderboard.
+    #[sqlx::test(migrations = "../db/migrations")]
+    async fn bytes_leaderboard_still_reads_cookdwebhooks(pool: sqlx::PgPool) {
+        sqlx::query(
+            "INSERT INTO CookdWebhooks (subdomain, slug, player_github_username, score, created_at, updated_at) \
+             VALUES ('coreyja', 'color-blending', 'dev3251-test-user', 250, now(), now())",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+
+        let app = create_test_app_with_pool(pool).await;
+
+        let resp = app
+            .oneshot(
+                Request::builder()
+                    .uri("/bytes/color-blending/leaderboard")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(resp.status(), StatusCode::OK);
+        let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let body = String::from_utf8_lossy(&bytes);
+        assert!(
+            body.contains("dev3251-test-user"),
+            "seeded submission missing from leaderboard"
+        );
+    }
 }
