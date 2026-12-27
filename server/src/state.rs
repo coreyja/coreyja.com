@@ -29,35 +29,6 @@ pub fn normalize_imgproxy_url(raw: &str) -> String {
     raw.trim_end_matches('/').to_string()
 }
 
-#[cfg(test)]
-mod tests {
-    use super::normalize_imgproxy_url;
-
-    #[test]
-    fn normalize_strips_single_trailing_slash() {
-        assert_eq!(
-            normalize_imgproxy_url("https://img.coreyja.com/"),
-            "https://img.coreyja.com"
-        );
-    }
-
-    #[test]
-    fn normalize_leaves_no_trailing_slash_untouched() {
-        assert_eq!(
-            normalize_imgproxy_url("https://img.coreyja.com"),
-            "https://img.coreyja.com"
-        );
-    }
-
-    #[test]
-    fn normalize_strips_multiple_trailing_slashes() {
-        assert_eq!(
-            normalize_imgproxy_url("https://img.coreyja.com///"),
-            "https://img.coreyja.com"
-        );
-    }
-}
-
 impl AppConfig {
     #[instrument(name = "AppConfig::from_env")]
     pub fn from_env() -> cja::Result<Self> {
@@ -181,5 +152,34 @@ impl cja::app_state::AppState for AppState {
 
     fn cookie_key(&self) -> &CookieKey {
         &self.cookie_key
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::normalize_imgproxy_url;
+
+    #[test]
+    fn normalize_strips_single_trailing_slash() {
+        assert_eq!(
+            normalize_imgproxy_url("https://img.coreyja.com/"),
+            "https://img.coreyja.com"
+        );
+    }
+
+    #[test]
+    fn normalize_leaves_no_trailing_slash_untouched() {
+        assert_eq!(
+            normalize_imgproxy_url("https://img.coreyja.com"),
+            "https://img.coreyja.com"
+        );
+    }
+
+    #[test]
+    fn normalize_strips_multiple_trailing_slashes() {
+        assert_eq!(
+            normalize_imgproxy_url("https://img.coreyja.com///"),
+            "https://img.coreyja.com"
+        );
     }
 }
