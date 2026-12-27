@@ -1,4 +1,4 @@
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -14,9 +14,12 @@ pub struct LinearThreadMetadata {
     pub team_id: Option<String>,
     pub created_by_user_id: String,
     pub session_status: String,
-    pub last_activity_at: DateTime<Utc>,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    #[sqlx(try_from = "cja::jiff_sqlx::Timestamp")]
+    pub last_activity_at: Timestamp,
+    #[sqlx(try_from = "cja::jiff_sqlx::Timestamp")]
+    pub created_at: Timestamp,
+    #[sqlx(try_from = "cja::jiff_sqlx::Timestamp")]
+    pub updated_at: Timestamp,
 }
 
 impl LinearThreadMetadata {

@@ -3,10 +3,10 @@ use axum::{
     http::StatusCode,
     response::IntoResponse,
 };
-use chrono::NaiveDate;
 use cja::{app_state::AppState as _, color_eyre::eyre::eyre};
 use color_eyre::eyre::{Context as _, ContextCompat};
 use itertools::Itertools;
+use jiff::civil::Date;
 use maud::{html, Render};
 
 use crate::{
@@ -23,7 +23,7 @@ pub(crate) struct Byte {
     pub slug: String,
     pub subdomain: String,
     pub display_name: String,
-    pub release_date: NaiveDate,
+    pub release_date: Date,
     pub short_description: String,
 }
 
@@ -38,28 +38,28 @@ pub fn get_levels() -> Vec<Byte> {
         slug: "level-0-0".to_string(),
         subdomain: "coreyja".to_string(),
         display_name: "Level 0-0".to_string(),
-        release_date: NaiveDate::from_ymd_opt(2024, 9, 3).unwrap(),
+        release_date: jiff::civil::date(2024, 9, 3),
         short_description: "First ever Byte Challenge! A simple CLI Todo list to get you started. Written in Rust but don't worry its pretty language agnostic.".to_string(),
     },
     Byte {
         slug: "cdn".to_string(),
         subdomain: "coreyja".to_string(),
         display_name: "CDN".to_string(),
-        release_date: NaiveDate::from_ymd_opt(2024, 9, 10).unwrap(),
+        release_date: jiff::civil::date(2024, 9, 10),
         short_description: "This is a 'real life' bug! This is an actual diff from my sites repo! I was trying to integrate ImgProxy to serve different sizes and formats of my images and ran into the following bug, and thought it would make for a fun challenge! Hope you enjoy it!".to_string(),
     },
     Byte {
         slug: "websocket-chat".to_string(),
         subdomain: "coreyja".to_string(),
         display_name: "Websocket Chat".to_string(),
-        release_date: NaiveDate::from_ymd_opt(2024, 9, 17).unwrap(),
+        release_date: jiff::civil::date(2024, 9, 17),
         short_description: "Build a websocket chat server and client! We wanted to build a simple chat app and use websockets to sync messages across clients. But there are a few bugs to find and fix along the way!".to_string(),
     },
     Byte {
         slug: "color-blending".to_string(),
         subdomain: "coreyja".to_string(),
         display_name: "Color Blending".to_string(),
-        release_date: NaiveDate::from_ymd_opt(2024, 10, 1).unwrap(),
+        release_date: jiff::civil::date(2024, 10, 1),
         short_description: "Build a color blending CLI! Given two colors we want to blend them together to produce a color that is a mix of the two. We've already got the start of the CLI built out for you, but there are a few bugs to find and fix along the way!".to_string(),
     }]
 }
@@ -93,7 +93,7 @@ impl Render for ByteList {
                 @for level in &self.0 {
                   li class="mb-4" {
                     a class="text-xl block underline" href=(level.relative_link()) { (level.display_name) }
-                    p class="text-sm text-gray-500 mb-4 " { (level.release_date.format("%B %d, %Y").to_string()) }
+                    p class="text-sm text-gray-500 mb-4 " { (level.release_date.strftime("%B %d, %Y").to_string()) }
 
                     p class="text-gray-500" { (level.short_description) }
 
@@ -168,7 +168,7 @@ pub(crate) async fn byte_get(Path(slug): Path<String>) -> Result<impl IntoRespon
     Ok(base_constrained(
         maud::html! {
           h1 class="text-3xl mb-1" { "Byte - " (byte.display_name) }
-          p class="text-gray-500 mb-4" { (byte.release_date.format("%B %d, %Y").to_string()) }
+          p class="text-gray-500 mb-4" { (byte.release_date.strftime("%B %d, %Y").to_string()) }
 
           p class="mb-4" { (byte.short_description) }
 
@@ -236,7 +236,7 @@ pub(crate) async fn single_leaderboard(
     Ok(base_constrained(
         maud::html! {
             h1 class="text-3xl mb-1" { "Leaderboard for "  (cookd.display_name) }
-            p class="text-gray-500 mb-4" { (cookd.release_date.format("%B %d, %Y").to_string()) }
+            p class="text-gray-500 mb-4" { (cookd.release_date.strftime("%B %d, %Y").to_string()) }
 
             p class="mb-4" { (cookd.short_description) }
 

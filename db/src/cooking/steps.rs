@@ -1,5 +1,5 @@
-use chrono::{DateTime, Utc};
 use color_eyre::Result;
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use sqlx::{PgPool, Type};
 use std::fmt;
@@ -45,8 +45,8 @@ pub struct RecipeStep {
     pub duration: Option<i32>, // minutes
     pub temperature: Option<i32>,
     pub temperature_unit: Option<TemperatureUnit>,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    pub created_at: Timestamp,
+    pub updated_at: Timestamp,
 }
 
 impl RecipeStep {

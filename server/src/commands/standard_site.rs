@@ -20,8 +20,8 @@ use posts::MarkdownAst;
 /// flooding it with backfill posts on the first deploy.
 const BSKY_POST_CUTOFF_DATE: &str = "2026-05-29";
 
-fn bsky_post_cutoff() -> chrono::NaiveDate {
-    chrono::NaiveDate::parse_from_str(BSKY_POST_CUTOFF_DATE, "%Y-%m-%d")
+fn bsky_post_cutoff() -> jiff::civil::Date {
+    jiff::civil::Date::strptime("%Y-%m-%d", BSKY_POST_CUTOFF_DATE)
         .expect("BSKY_POST_CUTOFF_DATE valid")
 }
 
@@ -575,10 +575,10 @@ fn build_document_record(
 ) -> DocumentRecord {
     let published_at = fm
         .date
-        .and_hms_opt(0, 0, 0)
+        .to_zoned_datetime(jiff::tz::TimeZone::UTC)
         .expect("midnight valid")
-        .and_utc()
-        .to_rfc3339();
+        .timestamp()
+        .to_string();
     DocumentRecord {
         record_type: "site.standard.document".to_string(),
         site: site.to_string(),
@@ -586,7 +586,7 @@ fn build_document_record(
         published_at,
         path: Some(path),
         description: Some(description),
-        updated_at: Some(chrono::Utc::now().to_rfc3339()),
+        updated_at: Some(jiff::Timestamp::now().to_string()),
         tags: fm.tags.clone(),
         cover_image: None,
     }
@@ -601,7 +601,6 @@ fn write_back(post_path: &Path, content: &str) -> cja::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::NaiveDate;
     use posts::blog::Track;
     use std::io::Write;
 
@@ -622,7 +621,7 @@ mod tests {
     fn sample_blog_fm() -> BlogFrontMatter {
         BlogFrontMatter {
             title: "T".to_string(),
-            date: NaiveDate::default(),
+            date: jiff::civil::date(1970, 1, 1),
             track: Track::default(),
             is_newsletter: false,
             bsky_url: None,

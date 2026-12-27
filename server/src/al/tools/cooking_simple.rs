@@ -1,10 +1,19 @@
 use std::str::FromStr;
 
-use chrono::NaiveDate;
 use db::cooking::{MealPlan, MealPlanEntry, MealType, Recipe};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
+
+/// Parse `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM:SSZ`, keeping only the date. jiff
+/// has no top-level `strptime`; these are inherent methods on the civil
+/// types (format first, input second).
+fn parse_date_flexibly(s: &str) -> cja::Result<jiff::civil::Date> {
+    jiff::civil::DateTime::strptime("%Y-%m-%dT%H:%M:%SZ", s)
+        .map(jiff::civil::DateTime::date)
+        .or_else(|_| jiff::civil::Date::strptime("%Y-%m-%d", s))
+        .map_err(|e| cja::color_eyre::eyre::eyre!("invalid date {s:?}: {e}"))
+}
 
 use crate::{
     al::tools::{ThreadContext, Tool},
@@ -325,8 +334,8 @@ impl Tool for UpsertRecipe {
                     duration: step.duration,
                     temperature,
                     temperature_unit: temp_unit,
-                    created_at: chrono::Utc::now(),
-                    updated_at: chrono::Utc::now(),
+                    created_at: jiff::Timestamp::now(),
+                    updated_at: jiff::Timestamp::now(),
                 }
             })
             .collect();
@@ -706,14 +715,10 @@ impl Tool for UpdateInventory {
             .unwrap_or(db::cooking::ConfidenceLevel::Medium);
 
         // Parse expiration date
-        let expiration_date = input.expiration_date.as_ref().and_then(|d| {
-            chrono::NaiveDate::parse_from_str(d, "%Y-%m-%d")
-                .or_else(|_| {
-                    chrono::NaiveDateTime::parse_from_str(d, "%Y-%m-%dT%H:%M:%SZ")
-                        .map(|dt| dt.date())
-                })
-                .ok()
-        });
+        let expiration_date = input
+            .expiration_date
+            .as_ref()
+            .and_then(|d| parse_date_flexibly(d).ok());
 
         // Convert quantity to BigDecimal
         let quantity = sqlx::types::BigDecimal::from_str(&input.quantity.to_string())?;
@@ -881,8 +886,8 @@ impl Tool for CheckInventory {
                 unit_name,
                 confidence_level: item.confidence_level.unwrap_or("medium".to_string()),
                 location_name,
-                expiration_date: item.expiration_date.map(|d| d.to_string()),
-                last_updated: item.updated_at.to_string(),
+                expiration_date: item.expiration_date.map(|d| d.to_jiff().to_string()),
+                last_updated: item.updated_at.to_jiff().to_string(),
             });
         }
 
@@ -956,17 +961,19 @@ impl Tool for ListMealPlans {
 
         // Parse dates or use defaults
         let start_date = if let Some(date_str) = input.start_date {
-            NaiveDate::parse_from_str(&date_str, "%Y-%m-%dT%H:%M:%SZ")
-                .or_else(|_| NaiveDate::parse_from_str(&date_str, "%Y-%m-%d"))?
+            parse_date_flexibly(&date_str)?
         } else {
-            chrono::Local::now().date_naive()
+            // chrono used `Local::now().date_naive()` here, so the system
+            // timezone is the right clock (not UTC).
+            jiff::Timestamp::now()
+                .to_zoned_datetime(jiff::tz::TimeZone::system())
+                .date()
         };
 
         let end_date = if let Some(date_str) = input.end_date {
-            NaiveDate::parse_from_str(&date_str, "%Y-%m-%dT%H:%M:%SZ")
-                .or_else(|_| NaiveDate::parse_from_str(&date_str, "%Y-%m-%d"))?
+            parse_date_flexibly(&date_str)?
         } else {
-            start_date + chrono::Duration::days(7)
+            start_date.checked_add(jiff::ToSpan::days(7))?
         };
 
         // Get meal plans
@@ -995,7 +1002,7 @@ impl Tool for ListMealPlans {
             let entry_details = entries
                 .into_iter()
                 .map(|entry| MealPlanEntryItem {
-                    date: entry.date.to_string(),
+                    date: entry.date.to_jiff().to_string(),
                     meal_type: entry.meal_type.unwrap_or(MealType::Dinner.to_string()),
                     recipe_name: entry.recipe_name,
                 })
@@ -1062,9 +1069,8 @@ impl Tool for CreateMealPlan {
     ) -> cja::Result<Self::ToolOutput> {
         let pool = &app_state.db;
 
-        // Convert DateTime to NaiveDate
-        let start_date = NaiveDate::parse_from_str(&input.start_date, "%Y-%m-%d")?;
-        let end_date = NaiveDate::parse_from_str(&input.end_date, "%Y-%m-%d")?;
+        let start_date = jiff::civil::Date::strptime("%Y-%m-%d", &input.start_date)?;
+        let end_date = jiff::civil::Date::strptime("%Y-%m-%d", &input.end_date)?;
 
         let meal_plan =
             MealPlan::create(pool, input.name, start_date, end_date, input.description).await?;
@@ -1130,7 +1136,7 @@ impl Tool for AddRecipeToMealPlan {
 
         // Parse IDs and date
         let meal_plan_id = Uuid::parse_str(&input.meal_plan_id)?;
-        let date = NaiveDate::parse_from_str(&input.date, "%Y-%m-%d")?;
+        let date = jiff::civil::Date::strptime("%Y-%m-%d", &input.date)?;
 
         // Get recipe ID
         let recipe_id = if let Some(id_str) = input.recipe_id {

@@ -24,8 +24,6 @@ test_auth = ["posts/test_auth"]
 async-trait = { workspace = true }
 axum = { workspace = true }
 axum-macros = { workspace = true }
-chrono = { workspace = true }
-chrono-tz = { workspace = true }
 clap = { workspace = true }
 font-awesome-embed = { workspace = true }
 include_dir = { workspace = true }
@@ -59,6 +57,7 @@ posts = { workspace = true }
 db = { workspace = true }
 # cja = { path = "../../cja/crates/cja" }
 cja = { workspace = true }
+jiff = { workspace = true }
 
 sqlx = { workspace = true }
 itertools = { workspace = true }
@@ -72,7 +71,6 @@ age = { workspace = true, features = ["async"] }
 graphql_client = { workspace = true, features = ["reqwest-rustls"] }
 google-youtube3 = { workspace = true }
 futures = { workspace = true }
-chrono-humanize = { workspace = true }
 image = { workspace = true }
 rsa = { workspace = true }
 rand = { workspace = true }

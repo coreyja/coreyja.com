@@ -1,4 +1,4 @@
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::Value as JsonValue;
 use sqlx::FromRow;
@@ -8,7 +8,8 @@ use uuid::Uuid;
 pub struct LinearQueryUsage {
     pub id: Uuid,
     pub query_id: Uuid,
-    pub executed_at: DateTime<Utc>,
+    #[sqlx(try_from = "cja::jiff_sqlx::Timestamp")]
+    pub executed_at: Timestamp,
     pub variables: Option<JsonValue>,
     pub success: bool,
     pub error_message: Option<String>,
@@ -99,7 +100,7 @@ impl LinearQueryUsage {
             total_executions: stats.total_executions.unwrap_or(0),
             successful_executions: stats.successful_executions.unwrap_or(0),
             failed_executions: stats.failed_executions.unwrap_or(0),
-            last_executed_at: stats.last_executed_at,
+            last_executed_at: stats.last_executed_at.map(Into::into),
         })
     }
 
@@ -126,5 +127,5 @@ pub struct QueryUsageStats {
     pub total_executions: i64,
     pub successful_executions: i64,
     pub failed_executions: i64,
-    pub last_executed_at: Option<DateTime<Utc>>,
+    pub last_executed_at: Option<Timestamp>,
 }

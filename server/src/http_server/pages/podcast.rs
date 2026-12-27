@@ -5,7 +5,6 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
-use chrono::NaiveTime;
 use font_awesome_embed::maud::fa;
 use maud::{html, Markup, Render};
 use posts::podcast::{PodcastEpisode, PodcastEpisodes};
@@ -135,10 +134,9 @@ pub(crate) async fn podcast_get(
     let published_time = ep
         .frontmatter
         .date
-        .and_hms_opt(0, 0, 0)
-        .unwrap()
-        .and_utc()
-        .to_rfc3339();
+        .to_zoned_datetime(jiff::tz::TimeZone::UTC)?
+        .timestamp()
+        .to_string();
 
     Ok(base_constrained(
         html! {
@@ -305,7 +303,6 @@ fn podcast_rss_item(
     context: &crate::http_server::pages::blog::md::SyntaxHighlightingContext,
 ) -> cja::Result<rss::Item> {
     let link = config.app_url(&format!("/podcast/{}", ep.frontmatter.slug));
-    let posted_on = ep.frontmatter.date.and_time(NaiveTime::MIN).and_utc();
 
     let enclosure = rss::EnclosureBuilder::default()
         .url(ep.frontmatter.audio_url.clone())
@@ -351,7 +348,7 @@ fn podcast_rss_item(
         .link(Some(link))
         .guid(Some(guid))
         .description(ep.short_description())
-        .pub_date(Some(posted_on.to_rfc2822()))
+        .pub_date(Some(crate::http_server::rss_pub_date(ep.frontmatter.date)?))
         .enclosure(Some(enclosure))
         .itunes_ext(Some(itunes_ext))
         .extensions(extensions)

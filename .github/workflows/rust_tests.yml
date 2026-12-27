@@ -136,3 +136,48 @@ jobs:
         run: cargo binstall --no-confirm cargo-deny
       - name: Cargo Deny
         run: cargo-deny check bans
+  sqlx-check:
+    name: SQLx Prepare Check
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    env:
+      CARGO_INCREMENTAL: 0
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+      # Overrides the workflow-global SQLX_OFFLINE=true: this job must hit a
+      # live, migrated Postgres so the macros compile online.
+      SQLX_OFFLINE: "false"
+    services:
+      postgres:
+        image: postgres
+        env:
+          POSTGRES_PASSWORD: postgres
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+    steps:
+      - name: Setup | Checkout
+        uses: actions/checkout@v2
+      - uses: awalsh128/cache-apt-pkgs-action@latest
+        with:
+          packages: protobuf-compiler libasound2-dev
+          version: v0
+      - name: Install rust
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+      - uses: Swatinem/rust-cache@v2
+      - name: Install sqlx-cli 0.9
+        run: cargo install sqlx-cli --version 0.9.0 --no-default-features --features rustls,postgres,sqlx-toml
+      - name: Build | Tailwind
+        run: |
+          curl -sLO https://github.com/tailwindlabs/tailwindcss/releases/latest/download/tailwindcss-linux-x64 && \
+          chmod +x tailwindcss-linux-x64 && \
+          mv tailwindcss-linux-x64 tailwindcss && \
+          ./tailwindcss -i server/src/styles/tailwind.css -o target/tailwind.css
+      - name: Migrate DB
+        working-directory: db
+        run: cargo sqlx migrate run
+      - name: Check sqlx prepare
+        run: cargo sqlx prepare --check --all --workspace -- --all-targets

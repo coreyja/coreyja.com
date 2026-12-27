@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
-use chrono::NaiveDate;
 use include_dir::{include_dir, Dir, File};
+use jiff::civil::Date;
 use markdown::mdast::Node;
 use serde::{Deserialize, Serialize};
 
@@ -27,7 +27,7 @@ pub type NotePost = Post<FrontMatter>;
 #[derive(Deserialize, Serialize, Debug, Clone, PartialEq)]
 pub struct FrontMatter {
     pub title: String,
-    pub date: NaiveDate,
+    pub date: Date,
     pub slug: String,
     pub bsky_url: Option<String>,
     #[serde(default)]
@@ -37,7 +37,7 @@ pub struct FrontMatter {
 }
 
 impl PostedOn for FrontMatter {
-    fn posted_on(&self) -> chrono::NaiveDate {
+    fn posted_on(&self) -> Date {
         self.date
     }
 }

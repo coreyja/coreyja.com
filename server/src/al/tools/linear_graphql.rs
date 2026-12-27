@@ -133,7 +133,7 @@ pub struct SavedQueryInfo {
     query: String,
     variables_schema: Option<JsonValue>,
     tags: Option<Vec<String>>,
-    last_used: Option<chrono::DateTime<chrono::Utc>>,
+    last_used: Option<jiff::Timestamp>,
     use_count: i64,
 }
 

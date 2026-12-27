@@ -42,7 +42,10 @@ async fn view_persona(
                         div {
                             h3 class="text-lg font-medium text-gray-900" { "Current Persona" }
                             p class="mt-1 text-sm text-gray-500" {
-                                "Last updated: " (persona.updated_at.format("%Y-%m-%d %H:%M:%S UTC"))
+                                "Last updated: " (persona
+                                    .updated_at
+                                    .to_zoned_datetime(jiff::tz::TimeZone::UTC)
+                                    .strftime("%Y-%m-%d %H:%M:%S UTC"))
                             }
                         }
                         div class="mt-4" {

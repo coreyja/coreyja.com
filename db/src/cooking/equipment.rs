@@ -1,5 +1,5 @@
-use chrono::{DateTime, Utc};
 use color_eyre::Result;
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use sqlx::{PgPool, Type};
 use std::fmt;
@@ -66,8 +66,10 @@ pub struct Equipment {
     pub name: String,
     pub category: Option<EquipmentCategory>,
     pub is_optional: Option<bool>,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    #[sqlx(try_from = "cja::jiff_sqlx::Timestamp")]
+    pub created_at: Timestamp,
+    #[sqlx(try_from = "cja::jiff_sqlx::Timestamp")]
+    pub updated_at: Timestamp,
 }
 
 impl Equipment {

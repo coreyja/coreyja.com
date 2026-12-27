@@ -2,7 +2,6 @@ use std::path::{Path, PathBuf};
 
 use crate::bluesky::{at_uri_to_web_url, BlueskyClient, BlueskyConfig};
 use crate::commands::frontmatter;
-use chrono::NaiveDate;
 use clap::Args;
 use posts::notes::FrontMatter;
 
@@ -21,8 +20,8 @@ pub struct PublishBlueskyArgs {
     pub dir: Option<PathBuf>,
 }
 
-fn cutoff_date() -> NaiveDate {
-    NaiveDate::parse_from_str(CUTOFF_DATE, "%Y-%m-%d").expect("CUTOFF_DATE should be valid")
+fn cutoff_date() -> jiff::civil::Date {
+    jiff::civil::Date::strptime("%Y-%m-%d", CUTOFF_DATE).expect("CUTOFF_DATE should be valid")
 }
 
 /// Classify a note file: should it be published?

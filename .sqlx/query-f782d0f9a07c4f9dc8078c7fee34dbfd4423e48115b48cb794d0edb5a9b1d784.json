@@ -6,47 +6,101 @@
       {
         "ordinal": 0,
         "name": "suggestion_id",
-        "type_info": "Uuid"
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "tool_suggestions",
+            "name": "suggestion_id"
+          }
+        }
       },
       {
         "ordinal": 1,
         "name": "name",
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tool_suggestions",
+            "name": "name"
+          }
+        }
       },
       {
         "ordinal": 2,
         "name": "description",
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tool_suggestions",
+            "name": "description"
+          }
+        }
       },
       {
         "ordinal": 3,
         "name": "status",
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tool_suggestions",
+            "name": "status"
+          }
+        }
       },
       {
         "ordinal": 4,
         "name": "linear_ticket_id",
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tool_suggestions",
+            "name": "linear_ticket_id"
+          }
+        }
       },
       {
         "ordinal": 5,
         "name": "created_at",
-        "type_info": "Timestamptz"
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "tool_suggestions",
+            "name": "created_at"
+          }
+        }
       },
       {
         "ordinal": 6,
         "name": "updated_at",
-        "type_info": "Timestamptz"
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "tool_suggestions",
+            "name": "updated_at"
+          }
+        }
       },
       {
         "ordinal": 7,
         "name": "examples",
-        "type_info": "Jsonb"
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "tool_suggestions",
+            "name": "examples"
+          }
+        }
       },
       {
         "ordinal": 8,
         "name": "previous_stitch_id",
-        "type_info": "Uuid"
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "tool_suggestions",
+            "name": "previous_stitch_id"
+          }
+        }
       }
     ],
     "parameters": {

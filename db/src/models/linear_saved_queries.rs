@@ -1,4 +1,4 @@
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::Value as JsonValue;
 use sqlx::FromRow;
@@ -12,8 +12,10 @@ pub struct LinearSavedQuery {
     pub query: String,
     pub variables_schema: Option<JsonValue>,
     pub tags: Option<Vec<String>>,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    #[sqlx(try_from = "cja::jiff_sqlx::Timestamp")]
+    pub created_at: Timestamp,
+    #[sqlx(try_from = "cja::jiff_sqlx::Timestamp")]
+    pub updated_at: Timestamp,
     pub created_by: Option<String>,
 }
 
@@ -258,7 +260,7 @@ impl LinearSavedQuery {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LinearSavedQueryWithStats {
     pub query: LinearSavedQuery,
-    pub last_used: Option<DateTime<Utc>>,
+    pub last_used: Option<Timestamp>,
     pub use_count: i64,
 }
 
@@ -290,7 +292,7 @@ impl LinearSavedQueryWithStats {
 
             results.push(LinearSavedQueryWithStats {
                 query,
-                last_used: stats.last_used,
+                last_used: stats.last_used.map(Into::into),
                 use_count: stats.use_count.unwrap_or(0),
             });
         }

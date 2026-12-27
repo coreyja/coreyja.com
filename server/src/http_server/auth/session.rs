@@ -17,20 +17,25 @@ pub struct DBSession {
 
 #[async_trait::async_trait]
 impl AppSession for DBSession {
-    async fn from_db(pool: &sqlx::PgPool, session_id: uuid::Uuid) -> crate::Result<Self> {
+    async fn from_db(pool: &sqlx::PgPool, session_id: uuid::Uuid) -> crate::Result<Option<Self>> {
         let session = sqlx::query!("SELECT * FROM Sessions where session_id = $1", session_id)
-            .fetch_one(pool)
+            .fetch_optional(pool)
             .await
             .wrap_err_with(|| eyre!("Failed to fetch session from database"))?;
+
+        let Some(session) = session else {
+            return Ok(None);
+        };
+
         let inner = CJASession {
             session_id: session.session_id,
-            created_at: session.created_at,
-            updated_at: session.updated_at,
+            created_at: session.created_at.into(),
+            updated_at: session.updated_at.into(),
         };
-        Ok(DBSession {
+        Ok(Some(DBSession {
             user_id: session.user_id,
             cja_session: inner,
-        })
+        }))
     }
 
     /// Create a new session in the database.
@@ -44,8 +49,8 @@ impl AppSession for DBSession {
 
         let inner = CJASession {
             session_id: session.session_id,
-            created_at: session.created_at,
-            updated_at: session.updated_at,
+            created_at: session.created_at.into(),
+            updated_at: session.updated_at.into(),
         };
         Ok(DBSession {
             user_id: session.user_id,

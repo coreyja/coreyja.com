@@ -1,5 +1,6 @@
-use chrono::{DateTime, NaiveDate, Utc};
+use cja::jiff_sqlx::ToSqlx as _;
 use color_eyre::Result;
+use jiff::{civil::Date, Timestamp};
 use serde::{Deserialize, Serialize};
 use sqlx::{PgPool, Type};
 use std::fmt;
@@ -48,19 +49,23 @@ impl std::str::FromStr for MealType {
 pub struct MealPlan {
     pub meal_plan_id: Uuid,
     pub name: String,
-    pub start_date: NaiveDate,
-    pub end_date: NaiveDate,
+    #[sqlx(try_from = "cja::jiff_sqlx::Date")]
+    pub start_date: Date,
+    #[sqlx(try_from = "cja::jiff_sqlx::Date")]
+    pub end_date: Date,
     pub notes: Option<String>,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    #[sqlx(try_from = "cja::jiff_sqlx::Timestamp")]
+    pub created_at: Timestamp,
+    #[sqlx(try_from = "cja::jiff_sqlx::Timestamp")]
+    pub updated_at: Timestamp,
 }
 
 impl MealPlan {
     pub async fn create(
         pool: &PgPool,
         name: String,
-        start_date: NaiveDate,
-        end_date: NaiveDate,
+        start_date: Date,
+        end_date: Date,
         notes: Option<String>,
     ) -> Result<Self> {
         let meal_plan = sqlx::query_as!(
@@ -80,8 +85,8 @@ impl MealPlan {
                 updated_at
             "#,
             name,
-            start_date,
-            end_date,
+            start_date.to_sqlx(),
+            end_date.to_sqlx(),
             notes
         )
         .fetch_one(pool)
@@ -115,8 +120,8 @@ impl MealPlan {
 
     pub async fn get_by_date_range(
         pool: &PgPool,
-        start_date: NaiveDate,
-        end_date: NaiveDate,
+        start_date: Date,
+        end_date: Date,
     ) -> Result<Vec<Self>> {
         let meal_plans = sqlx::query_as!(
             MealPlan,
@@ -134,8 +139,8 @@ impl MealPlan {
                 AND end_date >= $1
             ORDER BY start_date
             "#,
-            start_date,
-            end_date
+            start_date.to_sqlx(),
+            end_date.to_sqlx()
         )
         .fetch_all(pool)
         .await?;
@@ -149,11 +154,14 @@ pub struct MealPlanEntry {
     pub meal_plan_entry_id: Uuid,
     pub meal_plan_id: Uuid,
     pub recipe_id: Uuid,
-    pub date: NaiveDate,
+    #[sqlx(try_from = "cja::jiff_sqlx::Date")]
+    pub date: Date,
     pub meal_type: Option<MealType>,
     pub servings_override: Option<i32>,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    #[sqlx(try_from = "cja::jiff_sqlx::Timestamp")]
+    pub created_at: Timestamp,
+    #[sqlx(try_from = "cja::jiff_sqlx::Timestamp")]
+    pub updated_at: Timestamp,
 }
 
 impl MealPlanEntry {
@@ -161,7 +169,7 @@ impl MealPlanEntry {
         pool: &PgPool,
         meal_plan_id: Uuid,
         recipe_id: Uuid,
-        date: NaiveDate,
+        date: Date,
         meal_type: Option<MealType>,
         servings_override: Option<i32>,
     ) -> Result<Self> {
@@ -187,7 +195,7 @@ impl MealPlanEntry {
             "#,
             meal_plan_id,
             recipe_id,
-            date,
+            date.to_sqlx(),
             meal_type_str,
             servings_override
         )
@@ -222,7 +230,7 @@ impl MealPlanEntry {
         Ok(entries)
     }
 
-    pub async fn get_by_date(pool: &PgPool, date: NaiveDate) -> Result<Vec<Self>> {
+    pub async fn get_by_date(pool: &PgPool, date: Date) -> Result<Vec<Self>> {
         let entries = sqlx::query_as!(
             MealPlanEntry,
             r#"
@@ -239,7 +247,7 @@ impl MealPlanEntry {
             WHERE date = $1
             ORDER BY meal_type
             "#,
-            date
+            date.to_sqlx()
         )
         .fetch_all(pool)
         .await?;
@@ -267,7 +275,7 @@ impl MealPlan {
         &self,
         pool: &PgPool,
         recipe_id: Uuid,
-        date: NaiveDate,
+        date: Date,
         meal_type: Option<MealType>,
         servings_override: Option<i32>,
     ) -> Result<MealPlanEntry> {

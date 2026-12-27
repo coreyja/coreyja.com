@@ -13,11 +13,38 @@ use crate::{
 pub(crate) struct YoutubeVideo {
     pub(crate) description: Option<String>,
     pub(crate) external_youtube_id: String,
-    pub(crate) published_at: Option<chrono::NaiveDateTime>,
+    pub(crate) published_at: Option<jiff::civil::DateTime>,
     pub(crate) thumbnail_url: Option<String>,
     pub(crate) title: String,
     #[allow(clippy::struct_field_names)]
     pub(crate) youtube_video_id: String,
+}
+
+/// Macro-decode twin for [`YoutubeVideo`]: the `sqlx.toml` overrides decode
+/// the `published_at` TIMESTAMP column as `Option<cja::jiff_sqlx::DateTime>`,
+/// which has no `Into` to the jiff type — so the `query_as!` sites target
+/// this row type and convert into `YoutubeVideo` at the boundary.
+pub(crate) struct YoutubeVideoRow {
+    pub(crate) description: Option<String>,
+    pub(crate) external_youtube_id: String,
+    pub(crate) published_at: Option<cja::jiff_sqlx::DateTime>,
+    pub(crate) thumbnail_url: Option<String>,
+    pub(crate) title: String,
+    #[allow(clippy::struct_field_names)]
+    pub(crate) youtube_video_id: String,
+}
+
+impl From<YoutubeVideoRow> for YoutubeVideo {
+    fn from(row: YoutubeVideoRow) -> Self {
+        Self {
+            description: row.description,
+            external_youtube_id: row.external_youtube_id,
+            published_at: row.published_at.map(Into::into),
+            thumbnail_url: row.thumbnail_url,
+            title: row.title,
+            youtube_video_id: row.youtube_video_id,
+        }
+    }
 }
 
 pub(crate) struct VideoList(pub(crate) Vec<YoutubeVideo>);
@@ -58,13 +85,14 @@ pub(crate) async fn video_index(
     State(app_state): State<AppState>,
 ) -> Result<impl IntoResponse, crate::http_server::errors::ServerError> {
     let videos = sqlx::query_as!(
-        YoutubeVideo,
+        YoutubeVideoRow,
         "SELECT *
       FROM YoutubeVideos
       ORDER BY published_at DESC"
     )
     .fetch_all(&app_state.db)
     .await?;
+    let videos: Vec<YoutubeVideo> = videos.into_iter().map(Into::into).collect();
 
     Ok(base_constrained(
         html! {
@@ -85,7 +113,7 @@ pub(crate) async fn video_get(
     State(app_state): State<AppState>,
 ) -> Result<impl IntoResponse, crate::http_server::errors::ServerError> {
     let video = sqlx::query_as!(
-        YoutubeVideo,
+        YoutubeVideoRow,
         "SELECT *
     FROM YoutubeVideos
     WHERE youtube_video_id = $1",
@@ -93,13 +121,14 @@ pub(crate) async fn video_get(
     )
     .fetch_optional(&app_state.db)
     .await?;
+    let video: Option<YoutubeVideo> = video.map(Into::into);
 
     Ok(base_constrained(
         html! {
           @if let Some(video) = video {
             h1 class="text-2xl" { (video.title) }
             @if let Some(published_at) = video.published_at {
-              subtitle class="block text-lg text-subtitle mb-8 " { (published_at.format("%Y-%m-%d")) }
+              subtitle class="block text-lg text-subtitle mb-8 " { (published_at.strftime("%Y-%m-%d")) }
             }
 
             iframe

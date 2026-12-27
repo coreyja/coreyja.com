@@ -149,12 +149,10 @@
         },
         "created_at": {
           "type": "string",
-          "format": "date-time",
           "examples": ["2008-01-14T04:33:35Z"]
         },
         "updated_at": {
           "type": "string",
-          "format": "date-time",
           "examples": ["2008-01-14T04:33:35Z"]
         },
         "private_gists": {
@@ -359,12 +357,10 @@
           "type": "integer"
         },
         "created_at": {
-          "type": "string",
-          "format": "date-time"
+          "type": "string"
         },
         "updated_at": {
-          "type": "string",
-          "format": "date-time"
+          "type": "string"
         },
         "plan": {
           "type": "object",

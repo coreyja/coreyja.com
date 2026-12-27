@@ -64,7 +64,7 @@ use crate::{
         errors::ServerError,
         pages::blog::md::{html::MarkdownRenderContext, IntoHtml, SyntaxHighlightingContext},
         templates::{base_constrained, header::OpenGraph, post_templates::BlogPostList, ShortDesc},
-        LinkTo, ToRssItem,
+        LinkTo, ResponseResult, ToRssItem,
     },
     AppConfig, AppState,
 };
@@ -131,7 +131,7 @@ pub(crate) async fn full_rss_feed(
     State(blog_posts): State<Arc<BlogPosts>>,
     State(note_posts): State<Arc<NotePosts>>,
 ) -> Result<impl IntoResponse, ServerError> {
-    let mut items_with_date: Vec<(chrono::NaiveDate, rss::Item)> = vec![];
+    let mut items_with_date: Vec<(jiff::civil::Date, rss::Item)> = vec![];
     for p in blog_posts.by_recency() {
         items_with_date.push((
             p.posted_on(),
@@ -190,7 +190,7 @@ pub(crate) async fn post_get(
     State(state): State<AppState>,
     State(posts): State<Arc<BlogPosts>>,
     Path(key): Path<String>,
-) -> Result<Response, StatusCode> {
+) -> ResponseResult {
     {
         let path = BlogPostPath::new(key.clone());
         if path.file_exists() && !path.file_is_markdown() {
@@ -202,7 +202,12 @@ pub(crate) async fn post_get(
         .posts()
         .iter()
         .find_map(|p| p.matches_path(&key).map(|m| (p, m)))
-        .ok_or(StatusCode::NOT_FOUND)?;
+        .ok_or_else(|| {
+            ServerError(
+                cja::color_eyre::eyre::eyre!("No such blog post found"),
+                StatusCode::NOT_FOUND,
+            )
+        })?;
 
     if let MatchesPath::RedirectToCanonicalPath = m {
         return Ok(
@@ -223,7 +228,7 @@ pub(crate) async fn post_get(
             let server_error = ServerError(e, StatusCode::INTERNAL_SERVER_ERROR);
             tracing::error!(?server_error, "Failed to render markdown to html");
 
-            return Err(server_error.1);
+            return Err(server_error);
         }
     };
 
@@ -263,10 +268,9 @@ pub(crate) async fn post_get(
     let published_time = post
         .frontmatter
         .date
-        .and_hms_opt(0, 0, 0)
-        .unwrap()
-        .and_utc()
-        .to_rfc3339();
+        .to_zoned_datetime(jiff::tz::TimeZone::UTC)?
+        .timestamp()
+        .to_string();
 
     let head_links = standard_site_head_links(
         post.frontmatter.atproto_uri.as_deref(),

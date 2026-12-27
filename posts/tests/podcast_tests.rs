@@ -92,7 +92,7 @@ fn test_episode_implements_posted_on() {
     let episodes = posts::podcast::PodcastEpisodes::from_static_dir().unwrap();
     let ep = &episodes.episodes[0];
     let date = ep.posted_on();
-    assert_eq!(date, chrono::NaiveDate::from_ymd_opt(2026, 3, 6).unwrap());
+    assert_eq!(date, jiff::civil::date(2026, 3, 6));
 }
 
 #[test]

@@ -2,7 +2,7 @@ use axum::{
     extract::{Query, State},
     response::{IntoResponse, Redirect},
 };
-use cja::{color_eyre::eyre::Context, server::session::Session};
+use cja::{color_eyre::eyre::Context, jiff_sqlx::ToSqlx as _, server::session::Session};
 use color_eyre::eyre::eyre;
 use serde::{Deserialize, Serialize};
 use tracing::warn;
@@ -154,7 +154,7 @@ pub(crate) async fn linear_callback(
         .ok_or_else(|| eyre!("No expiration time provided"))?
         .try_into()?;
 
-    let expires_at = chrono::Utc::now() + chrono::Duration::seconds(expires_in);
+    let expires_at = jiff::Timestamp::now() + jiff::SignedDuration::from_secs(expires_in);
 
     if let Some(installation) = existing_installation {
         sqlx::query!(
@@ -170,7 +170,7 @@ pub(crate) async fn linear_callback(
             "#,
             actor_id,
             encrypt(&token_response.access_token, &app_state.encrypt_config)?,
-            expires_at,
+            expires_at.to_sqlx(),
             &token_response
                 .scope
                 .split(',')
@@ -197,7 +197,7 @@ pub(crate) async fn linear_callback(
             workspace_id,
             actor_id,
             encrypt(&token_response.access_token, &app_state.encrypt_config)?,
-            expires_at,
+            expires_at.to_sqlx(),
             &token_response
                 .scope
                 .split(',')

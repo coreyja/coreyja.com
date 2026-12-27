@@ -37,7 +37,9 @@ pub(crate) async fn projects_index(
 
     grouped_projects.sort_by_key(|(status, _)| *status);
 
-    let recent_video_published = sqlx::query!(
+    // Convert the jiff-sqlx wrapper at the boundary so the template below
+    // only ever handles jiff types.
+    let recent_video_published: Vec<(String, Option<jiff::civil::DateTime>)> = sqlx::query!(
         r#"
         SELECT YoutubePlaylists.external_youtube_playlist_id,
         max(YoutubeVideos.published_at)
@@ -50,7 +52,15 @@ pub(crate) async fn projects_index(
     )
     .fetch_all(&state.db)
     .await
-    .map_err(|e| ServerError(e.into(), StatusCode::INTERNAL_SERVER_ERROR))?;
+    .map_err(|e| ServerError(e.into(), StatusCode::INTERNAL_SERVER_ERROR))?
+    .into_iter()
+    .map(|row| {
+        (
+            row.external_youtube_playlist_id,
+            row.max.map(cja::jiff_sqlx::DateTime::to_jiff),
+        )
+    })
+    .collect();
 
     Ok(base_constrained(
         html! {
@@ -66,15 +76,15 @@ pub(crate) async fn projects_index(
 
                     @let most_recent_video = recent_video_published
                                               .iter()
-                                              .find(|s|
-                                                Some(
-                                                  &s.external_youtube_playlist_id) ==
+                                              .find(|(playlist_id, _)|
+                                                Some(playlist_id) ==
                                                     project.frontmatter.youtube_playlist.as_ref()
                                               );
-                    @if let Some(stream) = most_recent_video {
-                      @if let Some(date) = stream.max {
+                    @if let Some((_, most_recent)) = most_recent_video {
+                      @if let Some(date) = most_recent {
                         span class="text-subtitle text-sm inline-block pl-4" {
-                          "Most Recent Video: " (date.format("%Y-%m-%d"))
+                          "Most Recent Video: "
+                          (date.strftime("%Y-%m-%d"))
                         }
                       }
                     }
@@ -151,7 +161,7 @@ pub(crate) async fn projects_get(
         .map_err(axum::response::IntoResponse::into_response)?;
 
     let youtube_videos = sqlx::query_as!(
-        crate::http_server::pages::videos::YoutubeVideo,
+        crate::http_server::pages::videos::YoutubeVideoRow,
         r#"
         SELECT YoutubeVideos.*
         FROM YoutubeVideos
@@ -166,6 +176,8 @@ pub(crate) async fn projects_get(
     .await
     .map_err(|e| ServerError(e.into(), StatusCode::INTERNAL_SERVER_ERROR))
     .map_err(axum::response::IntoResponse::into_response)?;
+    let youtube_videos: Vec<crate::http_server::pages::videos::YoutubeVideo> =
+        youtube_videos.into_iter().map(Into::into).collect();
 
     Ok(base_constrained(
         html! {

@@ -1,14 +1,14 @@
 use super::Post;
 
 pub trait PostedOn {
-    fn posted_on(&self) -> chrono::NaiveDate;
+    fn posted_on(&self) -> jiff::civil::Date;
 }
 
 impl<FrontMatter> PostedOn for Post<FrontMatter>
 where
     FrontMatter: PostedOn,
 {
-    fn posted_on(&self) -> chrono::NaiveDate {
+    fn posted_on(&self) -> jiff::civil::Date {
         self.frontmatter.posted_on()
     }
 }

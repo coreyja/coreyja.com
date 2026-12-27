@@ -1,5 +1,5 @@
-use chrono::NaiveDate;
 use include_dir::{include_dir, Dir, File};
+use jiff::civil::Date;
 use serde::{Deserialize, Serialize};
 
 use crate::{MarkdownAst, Post};
@@ -23,7 +23,7 @@ pub type PodcastEpisode = Post<PodcastFrontMatter>;
 #[derive(Deserialize, Serialize, Debug, Clone, PartialEq)]
 pub struct PodcastFrontMatter {
     pub title: String,
-    pub date: NaiveDate,
+    pub date: Date,
     pub slug: String,
     pub youtube_id: String,
     pub youtube_url: Option<String>,
@@ -39,7 +39,7 @@ pub struct PodcastFrontMatter {
 }
 
 impl PostedOn for PodcastFrontMatter {
-    fn posted_on(&self) -> NaiveDate {
+    fn posted_on(&self) -> Date {
         self.date
     }
 }

@@ -147,7 +147,7 @@
 //! SELECT * FROM thread_history ORDER BY created_at;
 //! ```
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value as JsonValue};
 use sqlx::{types::Uuid, PgPool, Type};
@@ -319,8 +319,10 @@ pub struct Thread {
     pub pending_child_results: JsonValue,
     pub thread_type: ThreadType,
     pub agent_name: String,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    #[sqlx(try_from = "cja::jiff_sqlx::Timestamp")]
+    pub created_at: Timestamp,
+    #[sqlx(try_from = "cja::jiff_sqlx::Timestamp")]
+    pub updated_at: Timestamp,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, sqlx::FromRow)]
@@ -336,7 +338,8 @@ pub struct Stitch {
     pub tool_output: Option<JsonValue>,
     pub child_thread_id: Option<Uuid>,
     pub thread_result_summary: Option<String>,
-    pub created_at: DateTime<Utc>,
+    #[sqlx(try_from = "cja::jiff_sqlx::Timestamp")]
+    pub created_at: Timestamp,
 }
 
 impl Thread {

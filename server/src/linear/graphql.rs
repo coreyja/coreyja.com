@@ -4,7 +4,7 @@ use reqwest::Client;
 
 use super::agent::AgentActivityContent;
 
-type DateTime = chrono::DateTime<chrono::Utc>;
+type DateTime = jiff::Timestamp;
 type JSONObject = serde_json::Value;
 type TimelessDate = String; // Linear uses YYYY-MM-DD format for dates
 

@@ -1,5 +1,5 @@
 # Rust build stages
-FROM lukemathwalker/cargo-chef:latest-rust-1.91 AS chef
+FROM lukemathwalker/cargo-chef:latest-rust-1.100 AS chef
 WORKDIR /app
 
 FROM chef AS planner

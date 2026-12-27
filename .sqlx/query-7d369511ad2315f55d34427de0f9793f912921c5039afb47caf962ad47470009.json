@@ -6,52 +6,112 @@
       {
         "ordinal": 0,
         "name": "google_user_id",
-        "type_info": "Uuid"
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "googleusers",
+            "name": "google_user_id"
+          }
+        }
       },
       {
         "ordinal": 1,
         "name": "user_id",
-        "type_info": "Uuid"
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "googleusers",
+            "name": "user_id"
+          }
+        }
       },
       {
         "ordinal": 2,
         "name": "external_google_id",
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "googleusers",
+            "name": "external_google_id"
+          }
+        }
       },
       {
         "ordinal": 3,
         "name": "external_google_email",
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "googleusers",
+            "name": "external_google_email"
+          }
+        }
       },
       {
         "ordinal": 4,
         "name": "encrypted_access_token",
-        "type_info": "Bytea"
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "googleusers",
+            "name": "encrypted_access_token"
+          }
+        }
       },
       {
         "ordinal": 5,
         "name": "access_token_expires_at",
-        "type_info": "Timestamptz"
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "googleusers",
+            "name": "access_token_expires_at"
+          }
+        }
       },
       {
         "ordinal": 6,
         "name": "encrypted_refresh_token",
-        "type_info": "Bytea"
+        "type_info": "Bytea",
+        "origin": {
+          "Table": {
+            "table": "googleusers",
+            "name": "encrypted_refresh_token"
+          }
+        }
       },
       {
         "ordinal": 7,
         "name": "scope",
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "googleusers",
+            "name": "scope"
+          }
+        }
       },
       {
         "ordinal": 8,
         "name": "created_at",
-        "type_info": "Timestamptz"
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "googleusers",
+            "name": "created_at"
+          }
+        }
       },
       {
         "ordinal": 9,
         "name": "updated_at",
-        "type_info": "Timestamptz"
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "googleusers",
+            "name": "updated_at"
+          }
+        }
       }
     ],
     "parameters": {

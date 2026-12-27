@@ -314,7 +314,7 @@ impl BlueskyClient {
             record: PostRecord {
                 record_type: "app.bsky.feed.post".to_string(),
                 text,
-                created_at: chrono::Utc::now().to_rfc3339(),
+                created_at: jiff::Timestamp::now().to_string(),
                 facets: if facets.is_empty() {
                     None
                 } else {
@@ -521,7 +521,7 @@ impl BlueskyClient {
             record: PostRecord {
                 record_type: "app.bsky.feed.post".to_string(),
                 text,
-                created_at: chrono::Utc::now().to_rfc3339(),
+                created_at: jiff::Timestamp::now().to_string(),
                 facets: if facets.is_empty() {
                     None
                 } else {

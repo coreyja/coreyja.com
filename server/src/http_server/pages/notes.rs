@@ -97,10 +97,9 @@ pub(crate) async fn notes_get(
     let published_time = note
         .frontmatter
         .date
-        .and_hms_opt(0, 0, 0)
-        .unwrap()
-        .and_utc()
-        .to_rfc3339();
+        .to_zoned_datetime(jiff::tz::TimeZone::UTC)?
+        .timestamp()
+        .to_string();
 
     Ok(base_constrained(
         html! {

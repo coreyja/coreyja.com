@@ -6,67 +6,145 @@
       {
         "ordinal": 0,
         "name": "recipe_ingredient_id!",
-        "type_info": "Uuid"
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "recipe_ingredients",
+            "name": "recipe_ingredient_id"
+          }
+        }
       },
       {
         "ordinal": 1,
         "name": "recipe_id!",
-        "type_info": "Uuid"
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "recipe_ingredients",
+            "name": "recipe_id"
+          }
+        }
       },
       {
         "ordinal": 2,
         "name": "ingredient_id!",
-        "type_info": "Uuid"
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "recipe_ingredients",
+            "name": "ingredient_id"
+          }
+        }
       },
       {
         "ordinal": 3,
         "name": "quantity",
-        "type_info": "Numeric"
+        "type_info": "Numeric",
+        "origin": {
+          "Table": {
+            "table": "recipe_ingredients",
+            "name": "quantity"
+          }
+        }
       },
       {
         "ordinal": 4,
         "name": "unit_id!",
-        "type_info": "Uuid"
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "recipe_ingredients",
+            "name": "unit_id"
+          }
+        }
       },
       {
         "ordinal": 5,
         "name": "display_order",
-        "type_info": "Int4"
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "recipe_ingredients",
+            "name": "display_order"
+          }
+        }
       },
       {
         "ordinal": 6,
         "name": "ingredient_group",
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "recipe_ingredients",
+            "name": "ingredient_group"
+          }
+        }
       },
       {
         "ordinal": 7,
         "name": "preparation: IngredientPreparation",
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "recipe_ingredients",
+            "name": "preparation"
+          }
+        }
       },
       {
         "ordinal": 8,
         "name": "temperature: IngredientTemperature",
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "recipe_ingredients",
+            "name": "temperature"
+          }
+        }
       },
       {
         "ordinal": 9,
         "name": "is_optional",
-        "type_info": "Bool"
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "recipe_ingredients",
+            "name": "is_optional"
+          }
+        }
       },
       {
         "ordinal": 10,
         "name": "notes",
-        "type_info": "Text"
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "recipe_ingredients",
+            "name": "notes"
+          }
+        }
       },
       {
         "ordinal": 11,
         "name": "created_at",
-        "type_info": "Timestamptz"
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "recipe_ingredients",
+            "name": "created_at"
+          }
+        }
       },
       {
         "ordinal": 12,
         "name": "updated_at",
-        "type_info": "Timestamptz"
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "recipe_ingredients",
+            "name": "updated_at"
+          }
+        }
       }
     ],
     "parameters": {

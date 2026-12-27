@@ -1,12 +1,13 @@
 use axum::{extract::State, response::IntoResponse, Form};
-use chrono::Utc;
 use maud::html;
 use serde::Deserialize;
 use uuid::Uuid;
 
 use crate::state::AppState;
 
+use cja::color_eyre::eyre::Context as _;
 use cja::cron::{CronSchedule, IntervalSchedule, Schedule};
+use cja::jiff_sqlx::ToSqlx as _;
 
 use super::{
     super::{
@@ -30,7 +31,7 @@ pub(crate) async fn list_crons(
 
     let job_configs = crate::cron::cron_registry();
 
-    let timezone = cja::chrono_tz::US::Eastern;
+    let timezone = crate::cron::cron_timezone()?;
 
     Ok(base_constrained(
         html! {
@@ -56,6 +57,7 @@ pub(crate) async fn list_crons(
                     }
                     tbody {
                         @for cron in crons {
+                            @let last_run: jiff::Timestamp = cron.last_run_at.into();
                             @let job_config = job_configs.get(cron.name.as_str());
                             @let (job_type_label, job_type_class, schedule_details) = if let Some(config) = job_config {
                                 match &config.schedule {
@@ -76,7 +78,9 @@ pub(crate) async fn list_crons(
                             } else {
                                 ("Unknown", "bg-gray-100 text-gray-800", String::new())
                             };
-                            @let next_run = job_config.map(|config| config.schedule.next_run(Some(&cron.last_run_at), Utc::now(), timezone));
+                            @let next_run = job_config.map(|config| {
+                                config.schedule.next_run(Some(&last_run), jiff::Timestamp::now(), &timezone)
+                            });
 
                             tr {
                                 td class="px-4 py-2 border" { (cron.name) }
@@ -90,7 +94,7 @@ pub(crate) async fn list_crons(
                                         }
                                     }
                                 }
-                                td class="px-4 py-2 border" { (Timestamp(cron.last_run_at)) }
+                                td class="px-4 py-2 border" { (Timestamp(last_run.to_zoned_datetime(jiff::tz::TimeZone::UTC))) }
                                 td class="px-4 py-2 border" {
                                     @if let Some(next_run_time) = next_run {
                                         (Timestamp(next_run_time))
@@ -98,8 +102,8 @@ pub(crate) async fn list_crons(
                                         span class="text-gray-500" { "N/A" }
                                     }
                                 }
-                                td class="px-4 py-2 border" { (Timestamp(cron.created_at)) }
-                                td class="px-4 py-2 border" { (Timestamp(cron.updated_at)) }
+                                td class="px-4 py-2 border" { (Timestamp(cron.created_at.to_jiff().to_zoned_datetime(jiff::tz::TimeZone::UTC))) }
+                                td class="px-4 py-2 border" { (Timestamp(cron.updated_at.to_jiff().to_zoned_datetime(jiff::tz::TimeZone::UTC))) }
                                 td class="px-4 py-2 border text-center" {
                                     div class="flex gap-2 justify-center" {
                                         form action="/admin/crons/run" method="post" class="inline" {
@@ -138,13 +142,13 @@ pub(crate) async fn reset_cron(
     Form(form): Form<ResetCronForm>,
 ) -> Result<impl IntoResponse, ServerError> {
     // Set last_run_at to a very old date (epoch) to ensure the cron will run on next check
-    let epoch = chrono::DateTime::parse_from_rfc3339("1970-01-01T00:00:00Z")
-        .unwrap()
-        .with_timezone(&chrono::Utc);
+    let epoch: jiff::Timestamp = "1970-01-01T00:00:00Z"
+        .parse()
+        .wrap_err("Failed to parse epoch timestamp")?;
 
     sqlx::query!(
         "UPDATE Crons SET last_run_at = $1, updated_at = NOW() WHERE cron_id = $2",
-        epoch,
+        epoch.to_sqlx(),
         form.cron_id
     )
     .execute(&app_state.db)
